@@ -4,7 +4,7 @@
 版权所有 (C) 2026 刘俊彦（字镇朴）  
 许可：软件部分为 AGPL-3.0-or-later（全文见 `LICENSE`）；文档文字与嵌入的常用词表采用 CC BY-SA 4.0（见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`）。
 
-仓库：<https://github.com/aiyinduiwoxiao/dsh-voice-edit>（包名 `dsh-voice-edit`）
+仓库：<https://github.com/aiyinduiwoxiao/dsh-voice-edit> · <https://gitee.com/ljyzp/dsh-voice-edit>
 
 本插件在 DSH 的对话输入框中把文字按词分割、给词加框，并支持单击选词、词库候选、自动学习和自动候选单行输入，以及对语音上屏文字做空格和标点清理。词框是「词」的视觉层；候选在单击选词后单独出现，不混进词框里。
 
@@ -15,10 +15,10 @@
 尚未发布到 npm。在 DSH Web 中打开「插件」→「添加插件」，填入：
 
 ```text
-git+https://github.com/aiyinduiwoxiao/dsh-voice-edit.git#master
+git+https://gitee.com/ljyzp/dsh-voice-edit.git#master
 ```
 
-安装后启用插件并刷新页面。
+安装后启用插件并刷新页面。GitHub 用户可改用 `git+https://github.com/aiyinduiwoxiao/dsh-voice-edit.git#master`。
 
 ## 当前默认值
 

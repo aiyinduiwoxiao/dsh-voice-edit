@@ -1,0 +1,47 @@
+{
+  "name": "dsh-voice-edit",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Frame segmented words in the DSH composer, filter suspicious words, learn corrections, and clean spaces/punctuation from inserted voice text.",
+  "license": "AGPL-3.0-or-later",
+  "author": "刘俊彦（字镇朴）",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aiyinduiwoxiao/dsh-voice-edit.git"
+  },
+  "homepage": "https://github.com/aiyinduiwoxiao/dsh-voice-edit",
+  "bugs": {
+    "url": "https://github.com/aiyinduiwoxiao/dsh-voice-edit/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSES/*.txt"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
       removeSpaces: false,
       removeCjkLatinSpaces: false,
       removePunctuation: false,
+      processPaste: false,
       ignoredWords: '',
       autoAddDictionary: true,
       autoSwitchMode: true,
@@ -187,7 +188,9 @@ window.__ModuleLoader__.load({
       removeCjkLatinSpacesHint: '需先开启去除空格；例如把「DeepSeek 模型」变成「DeepSeek模型」。',
       removePunctuation: '去除标点',
       removePunctuationHint: '去掉语音文字里的常用中英文标点。',
-      cleanNote: '清理与词库自动匹配只作用于语音输入等程序化插入的文字，不改手动输入的内容。',
+      processPaste: '处理粘贴的文字',
+      processPasteHint: '把通过剪贴板粘贴的文字也当作语音输入处理，例如 Just Talk 用模拟粘贴上屏的文字；普通手动粘贴也会被处理。',
+      cleanNote: '清理与词库自动匹配只作用于语音输入、程序化插入等文字，不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
       autoAddDictionary: '自动加入候选',
       autoAddDictionaryHint: '手动纠正一次后，自动加入词库（候选模式）。',
       autoSwitchMode: '候选确认后自动匹配',
@@ -281,7 +284,9 @@ window.__ModuleLoader__.load({
       removeCjkLatinSpacesHint: 'Requires removing spaces; for example, change DeepSeek 模型 to DeepSeek模型.',
       removePunctuation: 'Remove punctuation',
       removePunctuationHint: 'Remove common Chinese and English punctuation from inserted voice text.',
-      cleanNote: 'Cleanup and dictionary auto-match apply only to inserted programmatic text such as voice input, not to manually typed text.',
+      processPaste: 'Process pasted text',
+      processPasteHint: "Also treat text inserted via paste as voice input, such as Just Talk's simulated paste. Ordinary manual pastes are processed too.",
+      cleanNote: 'Cleanup and dictionary auto-match apply only to inserted programmatic text such as voice input, not to manually typed text. Turn on “Process pasted text” to include pastes.',
       autoAddDictionary: 'Add to candidates automatically',
       autoAddDictionaryHint: 'A single manual correction adds the pair to the dictionary as a candidate.',
       autoSwitchMode: 'Auto-match after one confirmation',
@@ -450,6 +455,7 @@ window.__ModuleLoader__.load({
         removeSpaces: src.removeSpaces === true,
         removeCjkLatinSpaces: src.removeCjkLatinSpaces === true,
         removePunctuation: src.removePunctuation === true,
+        processPaste: src.processPaste === true,
         ignoredWords: typeof src.ignoredWords === 'string' ? src.ignoredWords : '',
         autoAddDictionary: src.autoAddDictionary !== false,
         autoSwitchMode: src.autoSwitchMode !== false,
@@ -1788,8 +1794,25 @@ window.__ModuleLoader__.load({
           if (candidateRef.current !== null) return;
           clearSelection();
         }
+        let pasteGraceUntil = 0;
+        function isPasteInput(event) {
+          if (settingsRef.current.processPaste !== true) return false;
+          if (!event) return false;
+          if (event.type === 'paste') return true;
+          return event.type === 'beforeinput'
+            && typeof event.inputType === 'string'
+            && event.inputType.indexOf('Paste') !== -1;
+        }
         function markManual(event) {
           if (event && event.isTrusted === false) return;
+          if (isPasteInput(event)) {
+            if (event.type === 'paste') pasteGraceUntil = performance.now() + 300;
+            return;
+          }
+          if (settingsRef.current.processPaste === true
+            && event
+            && event.type === 'beforeinput'
+            && performance.now() < pasteGraceUntil) return;
           manualEditUntilRef.current = performance.now() + 800;
         }
         function onEditingKeyDown(event) {
@@ -1797,7 +1820,11 @@ window.__ModuleLoader__.load({
           const key = event.key;
           if (event.ctrlKey || event.metaKey) {
             const lower = typeof key === 'string' ? key.toLowerCase() : '';
-            if (lower === 'z' || lower === 'y' || lower === 'x' || lower === 'v') markManual(event);
+            if (lower === 'v') {
+              if (settingsRef.current.processPaste !== true) markManual(event);
+              return;
+            }
+            if (lower === 'z' || lower === 'y' || lower === 'x') markManual(event);
             return;
           }
           if (event.isComposing) {
@@ -2183,6 +2210,12 @@ window.__ModuleLoader__.load({
               title: t('removePunctuation'),
               hint: t('removePunctuationHint'),
               onToggle: function () { toggleSetting('removePunctuation'); },
+            }),
+            h(SettingRow, {
+              checked: settings.processPaste,
+              title: t('processPaste'),
+              hint: t('processPasteHint'),
+              onToggle: function () { toggleSetting('processPaste'); },
             }),
             h('div', { className: 'dve-note' }, t('cleanNote'))
           ) : null,

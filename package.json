@@ -1,6 +1,6 @@
 {
   "name": "dsh-voice-edit",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "description": "Frame segmented words in the DSH composer, filter suspicious words, learn corrections, clean spaces/punctuation from inserted voice text, and unlock achievements from prompt length and composer height.",

@@ -31,6 +31,7 @@ window.__ModuleLoader__.load({
     const EXCLUDED_SELECTOR = '[contenteditable=false], [data-composer-chip], [data-composer-command], [data-composer-text-ref], [data-composer-quote]';
     const INPUT_SELECTOR = '[data-composer-input]';
     const DICTIONARY_KEY = 'dsh.voice-edit.dictionary.v1';
+    const ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v1';
     const PUNCTUATION = '，。！？、；：,.!?;:…—～“”‘’（）()【】[]{}《》〈〉「」『』';
     const SPACE_CODES = new Set([32, 9, 160, 12288, 8199, 8239]);
     const DEFAULT_SETTINGS = {
@@ -158,6 +159,23 @@ window.__ModuleLoader__.load({
       tabBoxes: '词框',
       tabClean: '清理',
       tabLibrary: '词库',
+      tabAchievements: '成就',
+      achievementPromptTitle: '最伟大的提示词',
+      achievementPromptHint: '按当前草稿里的非空白字符数计算；历史最高会保留。',
+      achievementPromptMajor1: '土豆姐取经',
+      achievementPromptMajor2: '30 分钟大片',
+      achievementPromptMajor3: '申请世界纪录',
+      achievementBest: '历史最长：{count} 字',
+      achievementNext: '下一档：{label}（{count} 字）',
+      achievementMaxed: '三档全部解锁。',
+      achievementSummary: '已解锁 {count} / {total}',
+      achievementPromptUnlocked: '成就解锁：最伟大的提示词 · {label}（{count} 字）',
+      achievementHeightTitle: '顶天立地',
+      achievementHeightHint: '让 DSH 输入框达到最大高度。',
+      achievementHeightDone: '已达成',
+      achievementHeightTodo: '未达成',
+      achievementHeightUnlocked: '成就解锁：顶天立地',
+      achievementInspired: '灵感来自 xQc 的 vibe coding 二创视频。',
       wordFilter: '匹配词过滤',
       wordFilterHint: '只给不常用词和疑似误识别的词加框。',
       ignoredWords: '不框的词',
@@ -235,6 +253,23 @@ window.__ModuleLoader__.load({
       tabBoxes: 'Word boxes',
       tabClean: 'Cleanup',
       tabLibrary: 'Dictionary',
+      tabAchievements: 'Achievements',
+      achievementPromptTitle: 'The Greatest Prompt',
+      achievementPromptHint: 'Counts non-whitespace characters in the current draft; your best is kept.',
+      achievementPromptMajor1: "Potato Sister's Advice",
+      achievementPromptMajor2: '30-Minute Blockbuster',
+      achievementPromptMajor3: 'World-Record Bid',
+      achievementBest: 'Best: {count} characters',
+      achievementNext: 'Next: {label} ({count} characters)',
+      achievementMaxed: 'All tiers unlocked.',
+      achievementSummary: 'Unlocked {count} / {total}',
+      achievementPromptUnlocked: 'Achievement unlocked: The Greatest Prompt · {label} ({count} characters)',
+      achievementHeightTitle: 'Hit the Ceiling',
+      achievementHeightHint: 'Stretch the DSH composer to its maximum height.',
+      achievementHeightDone: 'Unlocked',
+      achievementHeightTodo: 'Locked',
+      achievementHeightUnlocked: 'Achievement unlocked: Hit the Ceiling',
+      achievementInspired: "Inspired by xQc's vibe-coding fan videos.",
       wordFilter: 'Match-word filter',
       wordFilterHint: 'Frame only uncommon words and likely misrecognitions.',
       ignoredWords: 'Words never framed',
@@ -325,11 +360,29 @@ window.__ModuleLoader__.load({
       '.dve-layer{position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none}',
       '.dve-word{position:fixed;box-sizing:border-box;border:1px solid var(--dsw-alias-state-business-primary,#3b82f6);border-radius:4px;opacity:.55;pointer-events:none}',
       '.dve-word-selected{opacity:1;border-width:2px}',
-      '.dve-tabs{display:flex;gap:4px;margin:8px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
+      '.dve-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
       '.dve-tab{appearance:none;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9));font:inherit;font-size:12px;line-height:20px;padding:3px 8px;cursor:pointer}',
       '.dve-tab:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}',
       '.dve-tab:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#3b82f6);outline-offset:1px}',
       '.dve-tab[aria-selected=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));color:var(--dsw-alias-label-primary,CanvasText);font-weight:600}',
+      '.dve-ach-summary{margin:6px 2px 0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
+      '.dve-ach-card{margin-top:8px;padding:8px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25));border-radius:8px}',
+      '.dve-ach-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}',
+      '.dve-ach-title{font-size:13px;font-weight:600;line-height:19px}',
+      '.dve-ach-badge{flex:none;padding:1px 6px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.35));border-radius:999px;font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
+      '.dve-ach-badge-on{border-color:transparent;background:var(--dsw-alias-state-business-tertiary,rgba(59,130,246,.12));color:var(--dsw-alias-label-primary,CanvasText)}',
+      '.dve-ach-desc{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
+      '.dve-ach-best{margin-top:6px;font-size:12px;line-height:18px}',
+      '.dve-ach-progress{height:6px;margin-top:5px;border-radius:3px;background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));overflow:hidden}',
+      '.dve-ach-progress-fill{display:block;height:100%;border-radius:3px;background:var(--dsw-alias-state-business-primary,#3b82f6);transition:width .15s ease}',
+      '.dve-ach-next{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
+      '.dve-ach-majors{display:flex;flex-direction:column;gap:6px;margin-top:8px}',
+      '.dve-ach-major{padding-top:6px;border-top:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
+      '.dve-ach-major:first-child{padding-top:0;border-top:0}',
+      '.dve-ach-major-title{font-size:12px;font-weight:600;line-height:18px}',
+      '.dve-ach-tiers{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}',
+      '.dve-ach-tier{padding:1px 6px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25));border-radius:999px;font-size:11px;line-height:17px;color:var(--dsw-alias-label-tertiary,rgba(127,127,127,.9))}',
+      '.dve-ach-tier-on{border-color:var(--dsw-alias-state-business-primary,#3b82f6);background:var(--dsw-alias-state-business-tertiary,rgba(59,130,246,.12));color:var(--dsw-alias-label-primary,CanvasText);font-weight:600}',
       '.dve-pane{display:flex;flex-direction:column;padding-top:2px}',
       '.dve-field{display:flex;flex-direction:column;gap:4px;margin:6px 0}',
       '.dve-field-row{display:flex;gap:8px}',
@@ -604,6 +657,117 @@ window.__ModuleLoader__.load({
       return dictionary;
     }
 
+    const ACHIEVEMENT_LEVEL_MARKS = ['I', 'II', 'III', 'IV'];
+    const PROMPT_ACHIEVEMENT_MAJORS = [
+      { id: 'major-1', titleKey: 'achievementPromptMajor1', thresholds: [100, 250, 500, 750] },
+      { id: 'major-2', titleKey: 'achievementPromptMajor2', thresholds: [1000, 2500, 5000, 7500] },
+      { id: 'major-3', titleKey: 'achievementPromptMajor3', thresholds: [10000, 25000, 50000, 75000] },
+    ];
+    const PROMPT_ACHIEVEMENT_TIERS = (function () {
+      const tiers = [];
+      PROMPT_ACHIEVEMENT_MAJORS.forEach(function (major, majorIndex) {
+        major.thresholds.forEach(function (chars, levelIndex) {
+          tiers.push({
+            id: 'prompt-' + chars,
+            chars: chars,
+            majorIndex: majorIndex,
+            levelIndex: levelIndex,
+            levelRoman: ACHIEVEMENT_LEVEL_MARKS[levelIndex],
+            major: major,
+          });
+        });
+      });
+      return tiers;
+    })();
+    const ACHIEVEMENT_WHITESPACE = /\s/u;
+
+    function promptTierIndex(count) {
+      let index = -1;
+      for (let i = 0; i < PROMPT_ACHIEVEMENT_TIERS.length; i += 1) {
+        if (count >= PROMPT_ACHIEVEMENT_TIERS[i].chars) index = i;
+        else break;
+      }
+      return index;
+    }
+
+    function formatCount(value) {
+      const n = Math.max(0, Math.floor(Number(value) || 0));
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function countPromptChars(text) {
+      if (typeof text !== 'string' || text === '') return 0;
+      let count = 0;
+      for (const char of text) {
+        if (!ACHIEVEMENT_WHITESPACE.test(char)) count += 1;
+      }
+      return count;
+    }
+
+    function isInputAtMaxHeight(input) {
+      if (!input || typeof input.closest !== 'function') return false;
+      const scrollport = input.closest('[data-input-scroll]');
+      if (scrollport === null) return false;
+      const style = window.getComputedStyle(scrollport);
+      const maxHeight = Number.parseFloat(style.maxHeight);
+      if (!Number.isFinite(maxHeight) || maxHeight <= 0) return false;
+      const clientHeight = scrollport.clientHeight;
+      const scrollHeight = scrollport.scrollHeight;
+      return scrollHeight > clientHeight + 1 || clientHeight >= maxHeight - 0.5;
+    }
+
+    function readAchievements() {
+      let parsed = null;
+      try {
+        const raw = window.localStorage.getItem(ACHIEVEMENTS_KEY);
+        if (raw !== null) {
+          const value = JSON.parse(raw);
+          if (value !== null && typeof value === 'object') parsed = value;
+        }
+      } catch (_error) {}
+      const src = parsed || {};
+      const bestNumber = Number(src.promptBest);
+      const promptBest = Number.isFinite(bestNumber) && bestNumber > 0 ? Math.floor(bestNumber) : 0;
+      return { promptBest: promptBest, heightReached: src.heightReached === true };
+    }
+
+    const achievementStore = {
+      value: readAchievements(),
+      listeners: new Set(),
+      subscribe(listener) {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+      },
+      commit(next) {
+        this.value = next;
+        try {
+          window.localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(next));
+        } catch (_error) {}
+        for (const listener of Array.from(this.listeners)) listener(next);
+      },
+      recordPromptChars(chars) {
+        const number = Number(chars);
+        const value = Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
+        if (value <= this.value.promptBest) return null;
+        const previousTier = promptTierIndex(this.value.promptBest);
+        const next = Object.assign({}, this.value, { promptBest: value });
+        this.commit(next);
+        const nextTier = promptTierIndex(value);
+        return nextTier > previousTier ? PROMPT_ACHIEVEMENT_TIERS[nextTier] : null;
+      },
+      recordHeightReached() {
+        if (this.value.heightReached) return false;
+        this.commit(Object.assign({}, this.value, { heightReached: true }));
+        return true;
+      },
+    };
+
+    function useAchievements() {
+      const [achievements, setAchievements] = React.useState(achievementStore.value);
+      React.useEffect(() => achievementStore.subscribe(setAchievements), []);
+      return achievements;
+    }
+
     const segmenter = (() => {
       try {
         return new Intl.Segmenter('zh', { granularity: 'word' });
@@ -829,6 +993,16 @@ window.__ModuleLoader__.load({
       if (settings.removePunctuation) out = removePunctuationFrom(out);
       if (settings.removeSpaces) out = removeSpacesFrom(out, settings.removeCjkLatinSpaces);
       return out;
+    }
+
+    function autoMatchDraftLinePrefix(draft, start, entries) {
+      if (!draft || start <= 0) return null;
+      const lineStart = draft.lastIndexOf(NL, start - 1) + 1;
+      if (lineStart >= start) return null;
+      const prefix = draft.slice(lineStart, start);
+      const processed = applyAutoReplacements(prefix, entries);
+      if (processed === prefix) return null;
+      return { start: lineStart, text: processed };
     }
 
     function diffDraftChange(before, after) {
@@ -1203,6 +1377,58 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function AchievementsPanel(props) {
+      const t = props.t;
+      const achievements = props.achievements;
+      const best = achievements.promptBest;
+      const currentTier = promptTierIndex(best);
+      const nextTier = currentTier + 1 < PROMPT_ACHIEVEMENT_TIERS.length ? PROMPT_ACHIEVEMENT_TIERS[currentTier + 1] : null;
+      const previousChars = currentTier >= 0 ? PROMPT_ACHIEVEMENT_TIERS[currentTier].chars : 0;
+      const progress = nextTier === null
+        ? 100
+        : Math.max(0, Math.min(100, ((best - previousChars) / (nextTier.chars - previousChars)) * 100));
+      const unlockedPrompt = Math.max(0, currentTier + 1);
+      const unlockedTotal = unlockedPrompt + (achievements.heightReached ? 1 : 0);
+      const total = PROMPT_ACHIEVEMENT_TIERS.length + 1;
+      const nextLabel = nextTier === null ? '' : t(nextTier.major.titleKey) + ' ' + nextTier.levelRoman;
+      return h('div', { className: 'dve-pane', role: 'tabpanel' },
+        h('div', { className: 'dve-ach-summary' }, t('achievementSummary', { count: unlockedTotal, total: total })),
+        h('div', { className: 'dve-ach-card' },
+          h('div', { className: 'dve-ach-head' },
+            h('div', { className: 'dve-ach-title' }, t('achievementPromptTitle'))
+          ),
+          h('div', { className: 'dve-ach-desc' }, t('achievementPromptHint')),
+          h('div', { className: 'dve-ach-best' }, t('achievementBest', { count: formatCount(best) })),
+          h('div', { className: 'dve-ach-progress', 'aria-hidden': 'true' },
+            h('span', { className: 'dve-ach-progress-fill', style: { width: progress + '%' } })
+          ),
+          h('div', { className: 'dve-ach-next' }, nextTier === null
+            ? t('achievementMaxed')
+            : t('achievementNext', { label: nextLabel, count: formatCount(nextTier.chars) })),
+          h('div', { className: 'dve-ach-majors' }, PROMPT_ACHIEVEMENT_MAJORS.map(function (major) {
+            return h('div', { className: 'dve-ach-major', key: major.id },
+              h('div', { className: 'dve-ach-major-title' }, t(major.titleKey)),
+              h('div', { className: 'dve-ach-tiers' }, major.thresholds.map(function (chars, levelIndex) {
+                const on = best >= chars;
+                return h('span', { key: chars, className: 'dve-ach-tier' + (on ? ' dve-ach-tier-on' : '') },
+                  (on ? '✓ ' : '') + ACHIEVEMENT_LEVEL_MARKS[levelIndex] + ' ' + formatCount(chars)
+                );
+              }))
+            );
+          }))
+        ),
+        h('div', { className: 'dve-ach-card' },
+          h('div', { className: 'dve-ach-head' },
+            h('div', { className: 'dve-ach-title' }, t('achievementHeightTitle')),
+            h('span', { className: 'dve-ach-badge' + (achievements.heightReached ? ' dve-ach-badge-on' : '') },
+              achievements.heightReached ? t('achievementHeightDone') : t('achievementHeightTodo'))
+          ),
+          h('div', { className: 'dve-ach-desc' }, t('achievementHeightHint'))
+        ),
+        h('div', { className: 'dve-note' }, t('achievementInspired'))
+      );
+    }
+
     function VoiceEditControl(props) {
       const t = props.t;
       const tRef = React.useRef(t);
@@ -1210,6 +1436,7 @@ window.__ModuleLoader__.load({
       const inputActions = props.inputActions;
       const settings = useSettings();
       const dictionary = useDictionary();
+      const achievements = useAchievements();
       const buttonRef = React.useRef(null);
       const panelRef = React.useRef(null);
       const candidatePanelRef = React.useRef(null);
@@ -1483,6 +1710,11 @@ window.__ModuleLoader__.load({
           setWords([]);
           closeCandidate();
           return;
+        }
+        if (!achievementStore.value.heightReached && isInputAtMaxHeight(input)) {
+          if (achievementStore.recordHeightReached()) {
+            showNotice(tRef.current('achievementHeightUnlocked'), input.getBoundingClientRect());
+          }
         }
         if (input.hasAttribute('data-composer-composing')) {
           runsRef.current = [];
@@ -1771,18 +2003,50 @@ window.__ModuleLoader__.load({
         const change = diffDraftChange(previous, draft);
         if (change === null || change.inserted === '') return;
         const processed = processInsertedText(change.inserted, settingsRef.current, dictionaryRef.current.entries);
-        if (processed === change.inserted) return;
-        const nextDraft = draft.slice(0, change.start) + processed + draft.slice(change.afterEnd);
+        let replacementStart = change.start;
+        let replacementText = processed;
+        if (change.inserted.indexOf(NL) === -1) {
+          const prefixPlan = autoMatchDraftLinePrefix(draft, change.start, dictionaryRef.current.entries);
+          if (prefixPlan !== null && typeof actions.captureInsertion === 'function') {
+            let current = null;
+            try {
+              current = actions.captureInsertion();
+            } catch (_error) {
+              current = null;
+            }
+            if (current !== null
+              && current.start === change.afterEnd
+              && current.end === change.afterEnd
+              && current.draftRev === state.draftRev) {
+              replacementStart = prefixPlan.start;
+              replacementText = prefixPlan.text + processed;
+            }
+          }
+        }
+        if (processed === change.inserted && replacementStart === change.start) return;
+        const nextDraft = draft.slice(0, replacementStart) + replacementText + draft.slice(change.afterEnd);
         if (nextDraft === draft) return;
         internalDraftRef.current = nextDraft;
         try {
-          const applied = actions.insertText(processed, { start: change.start, end: change.afterEnd, draftRev: state.draftRev });
+          const applied = actions.insertText(replacementText, { start: replacementStart, end: change.afterEnd, draftRev: state.draftRev });
           if (!applied) internalDraftRef.current = null;
         } catch (_error) {
           internalDraftRef.current = null;
         }
       }, [inputState ? inputState.draft : null]);
 
+      React.useEffect(function () {
+        const state = inputStateRef.current;
+        const draft = state && typeof state.draft === 'string' ? state.draft : '';
+        const reachedTier = achievementStore.recordPromptChars(countPromptChars(draft));
+        if (reachedTier === null) return;
+        const card = buttonRef.current !== null ? buttonRef.current.closest('[data-composer-card]') : null;
+        const input = card !== null ? card.querySelector(INPUT_SELECTOR) : null;
+        const anchor = input !== null ? input.getBoundingClientRect() : (buttonRef.current !== null ? buttonRef.current.getBoundingClientRect() : null);
+        if (anchor === null) return;
+        const label = tRef.current(reachedTier.major.titleKey) + ' ' + reachedTier.levelRoman;
+        showNotice(tRef.current('achievementPromptUnlocked', { label: label, count: formatCount(reachedTier.chars) }), anchor);
+      }, [inputState ? inputState.draft : null]);
       function toggleSetting(key) {
         settingsStore.patch({ [key]: !settingsRef.current[key] });
       }
@@ -1863,7 +2127,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dve-tabs', role: 'tablist' },
             renderTab('boxes', t('tabBoxes')),
             renderTab('clean', t('tabClean')),
-            renderTab('library', t('tabLibrary'))
+            renderTab('library', t('tabLibrary')),
+            renderTab('achievements', t('tabAchievements'))
           ),
           tab === 'boxes' ? h('div', { className: 'dve-pane', role: 'tabpanel' },
             h(SettingRow, {
@@ -1921,6 +2186,10 @@ window.__ModuleLoader__.load({
             }),
             h('div', { className: 'dve-note' }, t('cleanNote'))
           ) : null,
+          tab === 'achievements' ? h(AchievementsPanel, {
+            t: t,
+            achievements: achievements,
+          }) : null,
           h(DictionaryPanel, {
             t: t,
             settings: settings,

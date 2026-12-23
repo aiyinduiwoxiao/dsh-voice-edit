@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH Voice Edit",
-    "description": "Segments and frames text in the DSH composer. Adds click-to-select, dictionary candidates and corrections, match-word filtering, automatic learning, and cleanup of spaces and punctuation for inserted voice text. Word boxes and match-word filtering are on by default; click-to-select is off by default. It does not read or write the clipboard."
+    "description": "Segments and frames text in the DSH composer. Adds click-to-select, dictionary candidates and corrections, match-word filtering, automatic learning, cleanup of spaces and punctuation for inserted voice text, and achievements unlocked by prompt length and composer height. Word boxes and match-word filtering are on by default; click-to-select is off by default. It does not read or write the clipboard."
   }
 }

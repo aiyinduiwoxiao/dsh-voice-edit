@@ -822,10 +822,30 @@ window.__ModuleLoader__.load({
         }
       }
       if (!from || !to) {
-        const words = segmentWords(raw);
-        if (words.length !== 2) return null;
-        from = words[0].text;
-        to = words[1].text;
+        const parts = [];
+        let current = '';
+        for (const char of raw) {
+          if (/\s/u.test(char) || PUNCTUATION.indexOf(char) !== -1) {
+            if (current !== '') {
+              parts.push(current);
+              current = '';
+            }
+          } else {
+            current += char;
+          }
+        }
+        if (current !== '') parts.push(current);
+        if (parts.length === 2) {
+          from = parts[0];
+          to = parts[1];
+        } else if (parts.length === 1) {
+          const words = segmentWords(raw);
+          if (words.length !== 2) return null;
+          from = words[0].text;
+          to = words[1].text;
+        } else {
+          return null;
+        }
       }
       if (!from || !to || from === to) return null;
       return { from: from, to: to };

@@ -107,6 +107,7 @@ git+https://gitee.com/ljyzp/dsh-voice-edit.git#master
 - 类似 `hot-rule` 的正则规则，用于清理标点、空格和固定格式。
 - 数字 ITN 和「短句才去掉末尾标点」等更细的清理策略。
 - 通过本地 ASR 服务（Linux 版）替代或补充 DSH 当前的语音识别；这需要额外的音频采集、服务端和输入框桥接，工程量较大。
+- 口播/口译中减少语气词与词语重复的自我训练，以及 AI 朗读作为示范与反馈的边界：资料见 [docs/filler-word-training.md](docs/filler-word-training.md)。
 
 不建议照搬：它依赖剪贴板模拟粘贴输出，并使用 pynput 全局快捷键；这与本插件「不读写剪贴板」以及只处理 DSH 输入框的边界不符，在 Wayland 下也有兼容问题。若以后复用其源码，需要按 MIT 保留版权和许可声明。
 

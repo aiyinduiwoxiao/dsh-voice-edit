@@ -121,3 +121,5 @@ git+https://gitee.com/ljyzp/dsh-voice-edit.git#master
 ## 尚未在真实浏览器中验证的交互
 
 本版新增的候选替换、自动清理、自动学习和词库界面依赖真实 DSH 输入框的 Lexical 选区与事件行为。离线检查了语法、模块加载、文案键和纯函数逻辑，但无法在已登录的 DSH 页面中做真实点击/语音验证。请刷新后在 DSH 输入框里按上述流程试一次；若控件位置、选区替换或清理触发不符合预期，请把复现步骤和看到的现象发回来。
+
+<a href="https://github.com/deepseek-ai/deepseek-harness"><img src="assets/dsh-badge.png" alt="powered by dsh" width="121" height="20"></a>

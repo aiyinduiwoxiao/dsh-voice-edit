@@ -15,10 +15,10 @@
 尚未发布到 npm。在 DSH Web 中打开「插件」→「添加插件」，填入：
 
 ```text
-git+https://gitee.com/ljyzp/dsh-voice-edit.git#master
+git+https://gitee.com/ljyzp/dsh-voice-edit.git#main
 ```
 
-安装后启用插件并刷新页面。GitHub 用户可改用 `git+https://github.com/aiyinduiwoxiao/dsh-voice-edit.git#master`。
+安装后启用插件并刷新页面。GitHub 用户可改用 `git+https://github.com/aiyinduiwoxiao/dsh-voice-edit.git#main`。
 
 ## 当前默认值
 

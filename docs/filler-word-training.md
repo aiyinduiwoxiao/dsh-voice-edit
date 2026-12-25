@@ -76,3 +76,5 @@
 - [国家高等教育智慧教育平台：同声传译基础](https://higher.smartedu.cn/course/67aa89fa225d72705e09544c).
 - [学堂在线：交替传译（广东外语外贸大学）](https://www.xuetangx.com/course/gdufs05021005251/29597121).
 - [Yoodli: AI public speaking practice](https://yoodli.ai/use-cases/public-speaking)（工具，非研究证据）。
+
+<a href="https://github.com/deepseek-ai/deepseek-harness"><img src="../assets/dsh-badge.png" alt="powered by dsh" width="121" height="20"></a>

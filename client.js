@@ -171,6 +171,7 @@ window.__ModuleLoader__.load({
       achievementNext: '下一档：{label}（{count} 字）',
       achievementMaxed: '三档全部解锁。',
       achievementSummary: '已解锁 {count} / {total}',
+      achievementEmpty: '还没有解锁成就。',
       achievementPromptUnlocked: '成就解锁：最伟大的提示词 · {label}（{count} 字）',
       achievementHeightTitle: '顶天立地',
       achievementHeightHint: '让语音输入把 DSH 输入框撑到最大高度。',
@@ -270,6 +271,7 @@ window.__ModuleLoader__.load({
       achievementNext: 'Next: {label} ({count} characters)',
       achievementMaxed: 'All tiers unlocked.',
       achievementSummary: 'Unlocked {count} / {total}',
+      achievementEmpty: 'No achievements unlocked yet.',
       achievementPromptUnlocked: 'Achievement unlocked: The Greatest Prompt · {label} ({count} characters)',
       achievementHeightTitle: 'Hit the Ceiling',
       achievementHeightHint: 'Stretch the DSH composer to its maximum height with voice input.',
@@ -1490,56 +1492,43 @@ window.__ModuleLoader__.load({
       const achievements = props.achievements;
       const best = achievements.promptBest;
       const currentTier = promptTierIndex(best);
-      const nextTier = currentTier + 1 < PROMPT_ACHIEVEMENT_TIERS.length ? PROMPT_ACHIEVEMENT_TIERS[currentTier + 1] : null;
-      const previousChars = currentTier >= 0 ? PROMPT_ACHIEVEMENT_TIERS[currentTier].chars : 0;
-      const progress = nextTier === null
-        ? 100
-        : Math.max(0, Math.min(100, ((best - previousChars) / (nextTier.chars - previousChars)) * 100));
       const unlockedPrompt = Math.max(0, currentTier + 1);
       const unlockedTotal = unlockedPrompt + (achievements.heightReached ? 1 : 0) + (achievements.hiddenReached ? 1 : 0);
       const total = PROMPT_ACHIEVEMENT_TIERS.length + 2;
-      const nextLabel = nextTier === null ? '' : t(nextTier.major.titleKey) + ' ' + nextTier.levelRoman;
+      const promptCard = unlockedPrompt === 0 ? null : h('div', { className: 'dve-ach-card' },
+        h('div', { className: 'dve-ach-head' },
+          h('div', { className: 'dve-ach-title' }, t('achievementPromptTitle'))
+        ),
+        h('div', { className: 'dve-ach-majors' }, PROMPT_ACHIEVEMENT_MAJORS.map(function (major) {
+          const unlockedMarks = [];
+          major.thresholds.forEach(function (chars, levelIndex) {
+            if (best >= chars) unlockedMarks.push(ACHIEVEMENT_LEVEL_MARKS[levelIndex]);
+          });
+          if (unlockedMarks.length === 0) return null;
+          return h('div', { className: 'dve-ach-major', key: major.id },
+            h('div', { className: 'dve-ach-major-title' }, t(major.titleKey)),
+            h('div', { className: 'dve-ach-tiers' }, unlockedMarks.map(function (mark) {
+              return h('span', { key: mark, className: 'dve-ach-tier dve-ach-tier-on' }, '✓ ' + mark);
+            }))
+          );
+        }))
+      );
       return h('div', { className: 'dve-pane', role: 'tabpanel' },
         h('div', { className: 'dve-ach-summary' }, t('achievementSummary', { count: unlockedTotal, total: total })),
-        h('div', { className: 'dve-ach-card' },
-          h('div', { className: 'dve-ach-head' },
-            h('div', { className: 'dve-ach-title' }, t('achievementPromptTitle'))
-          ),
-          h('div', { className: 'dve-ach-desc' }, t('achievementPromptHint')),
-          h('div', { className: 'dve-ach-best' }, t('achievementBest', { count: formatCount(best) })),
-          h('div', { className: 'dve-ach-progress', 'aria-hidden': 'true' },
-            h('span', { className: 'dve-ach-progress-fill', style: { width: progress + '%' } })
-          ),
-          h('div', { className: 'dve-ach-next' }, nextTier === null
-            ? t('achievementMaxed')
-            : t('achievementNext', { label: nextLabel, count: formatCount(nextTier.chars) })),
-          h('div', { className: 'dve-ach-majors' }, PROMPT_ACHIEVEMENT_MAJORS.map(function (major) {
-            return h('div', { className: 'dve-ach-major', key: major.id },
-              h('div', { className: 'dve-ach-major-title' }, t(major.titleKey)),
-              h('div', { className: 'dve-ach-tiers' }, major.thresholds.map(function (chars, levelIndex) {
-                const on = best >= chars;
-                return h('span', { key: chars, className: 'dve-ach-tier' + (on ? ' dve-ach-tier-on' : '') },
-                  (on ? '✓ ' : '') + ACHIEVEMENT_LEVEL_MARKS[levelIndex] + ' ' + formatCount(chars)
-                );
-              }))
-            );
-          }))
-        ),
-        h('div', { className: 'dve-ach-card' },
+        unlockedTotal === 0 ? h('div', { className: 'dve-note' }, t('achievementEmpty')) : null,
+        promptCard,
+        achievements.heightReached ? h('div', { className: 'dve-ach-card' },
           h('div', { className: 'dve-ach-head' },
             h('div', { className: 'dve-ach-title' }, t('achievementHeightTitle')),
-            h('span', { className: 'dve-ach-badge' + (achievements.heightReached ? ' dve-ach-badge-on' : '') },
-              achievements.heightReached ? t('achievementHeightDone') : t('achievementHeightTodo'))
-          ),
-          h('div', { className: 'dve-ach-desc' }, t('achievementHeightHint'))
-        ),
-        h('div', { className: 'dve-ach-card' },
-          h('div', { className: 'dve-ach-head' },
-            h('div', { className: 'dve-ach-title' }, achievements.hiddenReached ? t('achievementHiddenName') : t('achievementHiddenTitle')),
-            h('span', { className: 'dve-ach-badge' + (achievements.hiddenReached ? ' dve-ach-badge-on' : '') },
-              achievements.hiddenReached ? t('achievementHeightDone') : t('achievementHeightTodo'))
+            h('span', { className: 'dve-ach-badge dve-ach-badge-on' }, t('achievementHeightDone'))
           )
-        ),
+        ) : null,
+        achievements.hiddenReached ? h('div', { className: 'dve-ach-card' },
+          h('div', { className: 'dve-ach-head' },
+            h('div', { className: 'dve-ach-title' }, t('achievementHiddenName')),
+            h('span', { className: 'dve-ach-badge dve-ach-badge-on' }, t('achievementHeightDone'))
+          )
+        ) : null,
         h('div', { className: 'dve-note' }, t('achievementInspired'))
       );
     }

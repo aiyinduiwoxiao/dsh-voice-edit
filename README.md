@@ -67,7 +67,7 @@ git+https://gitee.com/ljyzp/dsh-voice-edit.git#main
      - 1,000 字起「30 分钟大片」：I 1,000 / II 2,500 / III 5,000 / IV 7,500。
      - 10,000 字起「申请世界纪录」：I 10,000 / II 25,000 / III 50,000 / IV 75,000。
      - 三个大档的灵感来自 xQc 的 vibe coding 二创视频：[土豆姐取经](https://www.bilibili.com/video/BV15KmmzhEqG/)、[30 分钟大片](https://www.bilibili.com/video/BV1mfm1zjEBi/)、[申请世界纪录](https://www.bilibili.com/video/BV1s8UYzrEpd/)。
-   - **顶天立地**：DSH 输入框达到最大高度时解锁（当前 DSH 为 14 行 / 336px；以输入框实际的最大高度为准）。
+   - **顶天立地**：DSH 输入框达到最大高度时解锁（当前 DSH 为 14 行 / 336px；以输入框实际的最大高度为准）。最大高度由 DSH 固定为 336px，不随字号变化；字号只改变行高（默认 14px 字号对应 24px 行高），因此默认字号下 336px 是 14 行，调大字号后可见行数变少，调小则变多。成就按是否达到该最大高度判断，不按行数判断。
    - 成就记录只保存在当前站点；解锁时会在输入框附近短暂提示，不影响输入内容，也不会自动发送。
 
 ## 匹配词过滤的依据

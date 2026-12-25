@@ -70,6 +70,7 @@ git+https://gitee.com/ljyzp/dsh-voice-edit.git#main
      - 三个大档的灵感来自 xQc 的 vibe coding 二创视频：[土豆姐取经](https://www.bilibili.com/video/BV15KmmzhEqG/)、[30 分钟大片](https://www.bilibili.com/video/BV1mfm1zjEBi/)、[申请世界纪录](https://www.bilibili.com/video/BV1s8UYzrEpd/)。
    - **顶天立地**：只有语音输入使 DSH 输入框从没到顶撑到最大高度时解锁（手动输入、粘贴撑满，或本来就已到顶后再语音都不算）。当前 DSH 为 14 行 / 336px；以输入框实际的最大高度为准。最大高度由 DSH 固定为 336px，不随字号变化；字号只改变行高（默认 14px 字号对应 24px 行高），因此默认字号下 336px 是 14 行，调大字号后可见行数变少，调小则变多。成就按是否达到该最大高度判断，不按行数判断。
    - 成就记录只保存在当前站点；解锁时会在输入框附近短暂提示，不影响输入内容，也不会自动发送。
+   - 成就页还包含隐藏成就。
 
 ## 匹配词过滤的依据
 

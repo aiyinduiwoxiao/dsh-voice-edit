@@ -177,6 +177,9 @@ window.__ModuleLoader__.load({
       achievementHeightDone: '已达成',
       achievementHeightTodo: '未达成',
       achievementHeightUnlocked: '成就解锁：顶天立地',
+      achievementHiddenTitle: '隐藏成就',
+      achievementHiddenName: '唉呀！（我的神稿！）',
+      achievementHiddenUnlocked: '隐藏成就解锁：{name}',
       achievementInspired: '灵感来自 xQc 的 vibe coding 二创视频。',
       wordFilter: '匹配词过滤',
       wordFilterHint: '只给不常用词和疑似误识别的词加框。',
@@ -273,6 +276,9 @@ window.__ModuleLoader__.load({
       achievementHeightDone: 'Unlocked',
       achievementHeightTodo: 'Locked',
       achievementHeightUnlocked: 'Achievement unlocked: Hit the Ceiling',
+      achievementHiddenTitle: 'Hidden achievement',
+      achievementHiddenName: '唉呀！（我的神稿！）',
+      achievementHiddenUnlocked: 'Hidden achievement unlocked: {name}',
       achievementInspired: "Inspired by xQc's vibe-coding fan videos.",
       wordFilter: 'Match-word filter',
       wordFilterHint: 'Frame only uncommon words and likely misrecognitions.',
@@ -751,7 +757,7 @@ window.__ModuleLoader__.load({
       const src = parsed || {};
       const bestNumber = Number(src.promptBest);
       const promptBest = Number.isFinite(bestNumber) && bestNumber > 0 ? Math.floor(bestNumber) : 0;
-      return { promptBest: promptBest, heightReached: src.heightReached === true };
+      return { promptBest: promptBest, heightReached: src.heightReached === true, hiddenReached: src.hiddenReached === true };
     }
 
     const achievementStore = {
@@ -781,6 +787,11 @@ window.__ModuleLoader__.load({
       recordHeightReached() {
         if (this.value.heightReached) return false;
         this.commit(Object.assign({}, this.value, { heightReached: true }));
+        return true;
+      },
+      recordHiddenReached() {
+        if (this.value.hiddenReached) return false;
+        this.commit(Object.assign({}, this.value, { hiddenReached: true }));
         return true;
       },
     };
@@ -1485,8 +1496,8 @@ window.__ModuleLoader__.load({
         ? 100
         : Math.max(0, Math.min(100, ((best - previousChars) / (nextTier.chars - previousChars)) * 100));
       const unlockedPrompt = Math.max(0, currentTier + 1);
-      const unlockedTotal = unlockedPrompt + (achievements.heightReached ? 1 : 0);
-      const total = PROMPT_ACHIEVEMENT_TIERS.length + 1;
+      const unlockedTotal = unlockedPrompt + (achievements.heightReached ? 1 : 0) + (achievements.hiddenReached ? 1 : 0);
+      const total = PROMPT_ACHIEVEMENT_TIERS.length + 2;
       const nextLabel = nextTier === null ? '' : t(nextTier.major.titleKey) + ' ' + nextTier.levelRoman;
       return h('div', { className: 'dve-pane', role: 'tabpanel' },
         h('div', { className: 'dve-ach-summary' }, t('achievementSummary', { count: unlockedTotal, total: total })),
@@ -1522,6 +1533,13 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'dve-ach-desc' }, t('achievementHeightHint'))
         ),
+        h('div', { className: 'dve-ach-card' },
+          h('div', { className: 'dve-ach-head' },
+            h('div', { className: 'dve-ach-title' }, achievements.hiddenReached ? t('achievementHiddenName') : t('achievementHiddenTitle')),
+            h('span', { className: 'dve-ach-badge' + (achievements.hiddenReached ? ' dve-ach-badge-on' : '') },
+              achievements.hiddenReached ? t('achievementHeightDone') : t('achievementHeightTodo'))
+          )
+        ),
         h('div', { className: 'dve-note' }, t('achievementInspired'))
       );
     }
@@ -1553,6 +1571,8 @@ window.__ModuleLoader__.load({
       const voiceMaskRef = React.useRef(null);
       const lastMaxHeightRef = React.useRef(null);
       const sessionRef = React.useRef(props.sessionId);
+      const voiceActivityPhaseRef = React.useRef(null);
+      const voiceActivityStartedRef = React.useRef(0);
       const candidateRef = React.useRef(null);
       const candidateTimerRef = React.useRef(0);
       const noticeTimerRef = React.useRef(0);
@@ -1805,11 +1825,29 @@ window.__ModuleLoader__.load({
         const card = button !== null ? button.closest('[data-composer-card]') : null;
         const input = card !== null ? card.querySelector(INPUT_SELECTOR) : null;
         if (input === null) {
+          voiceActivityPhaseRef.current = null;
+          voiceActivityStartedRef.current = 0;
           runsRef.current = [];
           wordsRef.current = [];
           setWords([]);
           closeCandidate();
           return;
+        }
+        const voiceActivity = card.querySelector('[data-voice-activity]');
+        const voiceActivityPhase = voiceActivity !== null ? voiceActivity.getAttribute('data-voice-activity') : null;
+        if (voiceActivityPhase !== voiceActivityPhaseRef.current) {
+          if (voiceActivityPhase === 'recording') {
+            voiceActivityStartedRef.current = performance.now();
+          } else if (voiceActivityPhaseRef.current === 'recording') {
+            const startedAt = voiceActivityStartedRef.current;
+            voiceActivityStartedRef.current = 0;
+            if (voiceActivityPhase === 'transcribing' && startedAt > 0 && performance.now() - startedAt >= 119000) {
+              if (achievementStore.recordHiddenReached()) {
+                showNotice(tRef.current('achievementHiddenUnlocked', { name: tRef.current('achievementHiddenName') }), input.getBoundingClientRect());
+              }
+            }
+          }
+          voiceActivityPhaseRef.current = voiceActivityPhase;
         }
         if (input.hasAttribute('data-composer-composing')) {
           runsRef.current = [];
@@ -1843,7 +1881,7 @@ window.__ModuleLoader__.load({
         const card = button !== null ? button.closest('[data-composer-card]') : null;
         if (card === null) return undefined;
         const observer = new MutationObserver(schedule);
-        observer.observe(card, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-composer-composing'] });
+        observer.observe(card, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-composer-composing', 'data-voice-activity'] });
         let resizeObserver = null;
         if (typeof ResizeObserver === 'function') {
           resizeObserver = new ResizeObserver(schedule);

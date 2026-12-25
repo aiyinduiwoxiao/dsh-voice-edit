@@ -195,8 +195,8 @@ window.__ModuleLoader__.load({
       removePunctuation: '去除标点',
       removePunctuationHint: '去掉语音文字里的常用中英文标点。',
       processPaste: '处理粘贴的文字',
-      processPasteHint: 'Just Talk 自动上屏必须开启：把通过剪贴板粘贴的文字也当作语音输入，参与自动替换和清理；普通手动粘贴同样会被处理。',
-      cleanNote: '清理与词库自动替换只作用于语音输入、程序化插入等文字，不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
+      processPasteHint: 'Just Talk 自动上屏必须开启：把通过剪贴板粘贴的文字也当作语音输入，参与主输入框和批注小窗的自动替换与清理；普通手动粘贴同样会被处理。',
+      cleanNote: '清理与词库自动替换只作用于语音输入、程序化插入等文字（含批注小窗），不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
       autoAddDictionary: '自动加入候选',
       autoAddDictionaryHint: '手动纠正一次后，自动加入词库（候选模式）。',
       autoSwitchMode: '候选确认后自动替换',
@@ -295,8 +295,8 @@ window.__ModuleLoader__.load({
       removePunctuation: 'Remove punctuation',
       removePunctuationHint: 'Remove common Chinese and English punctuation from inserted voice text.',
       processPaste: 'Process pasted text',
-      processPasteHint: "Required for Just Talk's auto-paste: treat clipboard-pasted text as voice input for auto-replace and cleanup. Ordinary manual pastes are processed too.",
-      cleanNote: 'Cleanup and automatic dictionary replacement apply only to inserted programmatic text such as voice input, not to manually typed text. Turn on “Process pasted text” to include pastes.',
+      processPasteHint: "Required for Just Talk's auto-paste: treat clipboard-pasted text as voice input for auto-replace and cleanup in the main composer and annotation box. Ordinary manual pastes are processed too.",
+      cleanNote: 'Cleanup and automatic dictionary replacement apply only to inserted programmatic text such as voice input (including the annotation box), not to manually typed text. Turn on “Process pasted text” to include pastes.',
       autoAddDictionary: 'Add to candidates automatically',
       autoAddDictionaryHint: 'A single manual correction adds the pair to the dictionary as a candidate.',
       autoSwitchMode: 'Auto-replace after one confirmation',
@@ -1118,6 +1118,29 @@ window.__ModuleLoader__.load({
       const processed = applyAutoReplacements(prefix, entries);
       if (processed === prefix) return null;
       return { start: lineStart, text: processed };
+    }
+
+    function processInsertionRange(draft, start, end, text, channel, settings, entries) {
+      if (channel !== 'voice' && channel !== 'paste') return null;
+      if (!settings || typeof draft !== 'string' || typeof text !== 'string') return null;
+      if (channel === 'paste' && settings.processPaste !== true) return null;
+      const fromNumber = Number(start);
+      const toNumber = Number(end);
+      if (!Number.isFinite(fromNumber) || !Number.isFinite(toNumber)) return null;
+      const from = Math.max(0, Math.min(draft.length, Math.floor(fromNumber)));
+      const to = Math.max(from, Math.min(draft.length, Math.floor(toNumber)));
+      const list = Array.isArray(entries) ? entries : [];
+      const processed = processInsertedText(text, settings, list);
+      let next = draft.slice(0, from) + processed + draft.slice(to);
+      let caret = from + processed.length;
+      if (text.indexOf(NL) === -1) {
+        const prefixPlan = autoMatchDraftLinePrefix(next, from, list);
+        if (prefixPlan !== null) {
+          next = next.slice(0, prefixPlan.start) + prefixPlan.text + next.slice(from);
+          caret = prefixPlan.start + prefixPlan.text.length + processed.length;
+        }
+      }
+      return { draft: next, caret: caret };
     }
 
     function diffDraftChange(before, after) {
@@ -2497,6 +2520,23 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      // 跨插件接口：dsh-annotation 的小窗用同一份设置和词库处理它自己的语音/粘贴。
+      ctx.effect(function () {
+        const previous = window.__dshVoiceEdit;
+        const api = {
+          version: 1,
+          processInsertion: function (draft, start, end, text, channel) {
+            return processInsertionRange(draft, start, end, text, channel, settingsStore.value, dictionaryStore.value.entries);
+          },
+        };
+        window.__dshVoiceEdit = api;
+        return function () {
+          if (window.__dshVoiceEdit === api) {
+            if (previous === undefined) delete window.__dshVoiceEdit;
+            else window.__dshVoiceEdit = previous;
+          }
+        };
+      });
       ctx.effect(function () {
         return ctx.locale.register(NS, { zh: zh, en: en });
       });

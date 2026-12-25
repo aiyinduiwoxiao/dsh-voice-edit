@@ -1,10 +1,13 @@
 {
   "name": "dsh-voice-edit",
-  "version": "0.3.9",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Frame segmented words in the DSH composer, filter suspicious words, learn corrections, clean spaces/punctuation from inserted voice text, and unlock achievements from voice-input length and composer height.",
   "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "author": "刘俊彦（字镇朴）",
   "repository": {
     "type": "git",

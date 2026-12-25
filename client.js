@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
       removeCjkLatinSpaces: false,
       removePunctuation: false,
       processPaste: false,
+      processPasteSeen: false,
       ignoredWords: '',
       autoAddDictionary: true,
       autoSwitchMode: true,
@@ -194,7 +195,7 @@ window.__ModuleLoader__.load({
       removePunctuation: '去除标点',
       removePunctuationHint: '去掉语音文字里的常用中英文标点。',
       processPaste: '处理粘贴的文字',
-      processPasteHint: '把通过剪贴板粘贴的文字也当作语音输入处理，例如 Just Talk 用模拟粘贴上屏的文字；普通手动粘贴也会被处理。',
+      processPasteHint: 'Just Talk 自动上屏必须开启：把通过剪贴板粘贴的文字也当作语音输入，参与自动替换和清理；普通手动粘贴同样会被处理。',
       cleanNote: '清理与词库自动替换只作用于语音输入、程序化插入等文字，不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
       autoAddDictionary: '自动加入候选',
       autoAddDictionaryHint: '手动纠正一次后，自动加入词库（候选模式）。',
@@ -294,7 +295,7 @@ window.__ModuleLoader__.load({
       removePunctuation: 'Remove punctuation',
       removePunctuationHint: 'Remove common Chinese and English punctuation from inserted voice text.',
       processPaste: 'Process pasted text',
-      processPasteHint: "Also treat text inserted via paste as voice input, such as Just Talk's simulated paste. Ordinary manual pastes are processed too.",
+      processPasteHint: "Required for Just Talk's auto-paste: treat clipboard-pasted text as voice input for auto-replace and cleanup. Ordinary manual pastes are processed too.",
       cleanNote: 'Cleanup and automatic dictionary replacement apply only to inserted programmatic text such as voice input, not to manually typed text. Turn on “Process pasted text” to include pastes.',
       autoAddDictionary: 'Add to candidates automatically',
       autoAddDictionaryHint: 'A single manual correction adds the pair to the dictionary as a candidate.',
@@ -363,6 +364,9 @@ window.__ModuleLoader__.load({
       '.dve-row:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#3b82f6);outline-offset:-2px}',
       '.dve-row:disabled{opacity:.55;cursor:default}',
       '.dve-row:disabled:hover{background:transparent}',
+      '.dve-row-attention{background:var(--dsw-alias-state-business-tertiary,rgba(59,130,246,.12));box-shadow:inset 0 0 0 1px var(--dsw-alias-state-business-primary,#3b82f6)}',
+      '.dve-row-attention .dve-row-title{font-weight:600;color:var(--dsw-alias-state-business-primary,#2563eb)}',
+      '.dve-row-attention .dve-row-hint{color:var(--dsw-alias-label-primary,CanvasText)}',
       '.dve-row-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}',
       '.dve-row-title{font-weight:500}',
       '.dve-row-hint{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
@@ -465,6 +469,7 @@ window.__ModuleLoader__.load({
         removeCjkLatinSpaces: src.removeCjkLatinSpaces === true,
         removePunctuation: src.removePunctuation === true,
         processPaste: src.processPaste === true,
+        processPasteSeen: src.processPasteSeen === true,
         ignoredWords: typeof src.ignoredWords === 'string' ? src.ignoredWords : '',
         autoAddDictionary: src.autoAddDictionary !== false,
         autoSwitchMode: src.autoSwitchMode !== false,
@@ -1313,11 +1318,13 @@ window.__ModuleLoader__.load({
 
     function SettingRow(props) {
       const disabled = props.disabled === true;
+      const attention = props.attention === true;
       return h('button', {
         type: 'button',
         role: 'switch',
-        className: 'dve-row',
+        className: 'dve-row' + (attention ? ' dve-row-attention' : ''),
         'aria-checked': props.checked ? 'true' : 'false',
+        'data-attention': attention ? 'true' : undefined,
         'aria-disabled': disabled ? 'true' : undefined,
         disabled: disabled ? true : undefined,
         onClick: disabled ? undefined : props.onToggle,
@@ -1569,7 +1576,7 @@ window.__ModuleLoader__.load({
       const [panelPos, setPanelPos] = React.useState(null);
       const [words, setWords] = React.useState([]);
       const [selectedKey, setSelectedKey] = React.useState(null);
-      const [tab, setTab] = React.useState('boxes');
+      const [tab, setTab] = React.useState('clean');
       const [candidate, setCandidate] = React.useState(null);
       const [notice, setNotice] = React.useState(null);
       settingsRef.current = settings;
@@ -2225,6 +2232,7 @@ window.__ModuleLoader__.load({
         }
         if (buttonRef.current === null) return;
         closeCandidate();
+        setTab('clean');
         setPanelPos(placePanel(buttonRef.current, null));
         setOpen(true);
       }
@@ -2292,8 +2300,8 @@ window.__ModuleLoader__.load({
             }, '×')
           ),
           h('div', { className: 'dve-tabs', role: 'tablist' },
-            renderTab('boxes', t('tabBoxes')),
             renderTab('clean', t('tabClean')),
+            renderTab('boxes', t('tabBoxes')),
             renderTab('library', t('tabLibrary')),
             renderTab('achievements', t('tabAchievements'))
           ),
@@ -2333,6 +2341,20 @@ window.__ModuleLoader__.load({
           ) : null,
           tab === 'clean' ? h('div', { className: 'dve-pane', role: 'tabpanel' },
             h(SettingRow, {
+              checked: settings.processPaste,
+              attention: !settings.processPasteSeen,
+              title: t('processPaste'),
+              hint: t('processPasteHint'),
+              onToggle: function () {
+                const current = settingsRef.current;
+                if (current.processPasteSeen) {
+                  settingsStore.patch({ processPaste: !current.processPaste });
+                } else {
+                  settingsStore.patch({ processPaste: true, processPasteSeen: true });
+                }
+              },
+            }),
+            h(SettingRow, {
               checked: settings.removeSpaces,
               title: t('removeSpaces'),
               hint: t('removeSpacesHint'),
@@ -2350,12 +2372,6 @@ window.__ModuleLoader__.load({
               title: t('removePunctuation'),
               hint: t('removePunctuationHint'),
               onToggle: function () { toggleSetting('removePunctuation'); },
-            }),
-            h(SettingRow, {
-              checked: settings.processPaste,
-              title: t('processPaste'),
-              hint: t('processPasteHint'),
-              onToggle: function () { toggleSetting('processPaste'); },
             }),
             h('div', { className: 'dve-note' }, t('cleanNote'))
           ) : null,

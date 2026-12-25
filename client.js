@@ -149,7 +149,7 @@ window.__ModuleLoader__.load({
 
     const zh = {
       trigger: '语音输入速纠设置',
-      title: 'DSH Voice Edit · 语音输入速纠',
+      title: '语音输入速纠',
       description: '分词后给词加框；支持单击选词、候选与纠正、匹配词过滤，以及语音上屏后的空格、标点清理。',
       showWordBoxes: '显示词框',
       showWordBoxesHint: '分词后给每个词加上框；可在「匹配词过滤」中只显示可疑词。',
@@ -248,8 +248,8 @@ window.__ModuleLoader__.load({
     };
 
     const en = {
-      trigger: 'Voice Edit settings',
-      title: 'DSH Voice Edit',
+      trigger: 'Voice edit settings',
+      title: 'Voice edit',
       description: 'Segments and frames words. Supports click-to-select, candidates and corrections, match-word filtering, and cleanup of spaces and punctuation for inserted voice text.',
       showWordBoxes: 'Show word boxes',
       showWordBoxesHint: 'Frame each word after segmentation. Use the match-word filter to show only suspicious words.',

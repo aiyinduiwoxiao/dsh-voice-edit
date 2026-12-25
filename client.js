@@ -172,7 +172,7 @@ window.__ModuleLoader__.load({
       achievementMaxed: '三档全部解锁。',
       achievementSummary: '已解锁 {count} / {total}',
       achievementEmpty: '还没有解锁成就。',
-      achievementPromptUnlocked: '成就解锁：最伟大的提示词 · {label}（{count} 字）',
+      achievementPromptUnlocked: '成就解锁：最伟大的提示词 · {label}',
       achievementHeightTitle: '顶天立地',
       achievementHeightHint: '让语音输入把 DSH 输入框撑到最大高度。',
       achievementHeightDone: '已达成',
@@ -272,7 +272,7 @@ window.__ModuleLoader__.load({
       achievementMaxed: 'All tiers unlocked.',
       achievementSummary: 'Unlocked {count} / {total}',
       achievementEmpty: 'No achievements unlocked yet.',
-      achievementPromptUnlocked: 'Achievement unlocked: The Greatest Prompt · {label} ({count} characters)',
+      achievementPromptUnlocked: 'Achievement unlocked: The Greatest Prompt · {label}',
       achievementHeightTitle: 'Hit the Ceiling',
       achievementHeightHint: 'Stretch the DSH composer to its maximum height with voice input.',
       achievementHeightDone: 'Unlocked',
@@ -674,7 +674,7 @@ window.__ModuleLoader__.load({
 
     const ACHIEVEMENT_LEVEL_MARKS = ['I', 'II', 'III', 'IV'];
     const PROMPT_ACHIEVEMENT_MAJORS = [
-      { id: 'major-1', titleKey: 'achievementPromptMajor1', thresholds: [100, 250, 500, 750] },
+      { id: 'major-1', titleKey: 'achievementPromptMajor1', thresholds: [1, 250, 500, 750] },
       { id: 'major-2', titleKey: 'achievementPromptMajor2', thresholds: [1000, 2500, 5000, 7500] },
       { id: 'major-3', titleKey: 'achievementPromptMajor3', thresholds: [10000, 25000, 50000, 75000] },
     ];
@@ -2161,7 +2161,7 @@ window.__ModuleLoader__.load({
             const anchor = input !== null ? input.getBoundingClientRect() : (buttonRef.current !== null ? buttonRef.current.getBoundingClientRect() : null);
             if (anchor !== null) {
               const label = tRef.current(reachedTier.major.titleKey) + ' ' + reachedTier.levelRoman;
-              showNotice(tRef.current('achievementPromptUnlocked', { label: label, count: formatCount(reachedTier.chars) }), anchor);
+              showNotice(tRef.current('achievementPromptUnlocked', { label: label }), anchor);
             }
           }
           if (voiceInsert && change.inserted !== '' && wasAtMaxHeight === false && nowAtMaxHeight === true && !achievementStore.value.heightReached) {

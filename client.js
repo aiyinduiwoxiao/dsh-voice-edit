@@ -212,7 +212,7 @@ window.__ModuleLoader__.load({
       dictDelete: '删除',
       dictResetCount: '重置次数',
       dictEmpty: '词库为空。',
-      dictHint: '输入两个词（原词和目标词）会自动作为候选：空格、标点或不写分隔都行。手动纠正一次即加入候选，候选项确认一次后自动替换。',
+      dictHint: '输入两个词（原词和目标词）会直接保存为自动替换：空格、标点或不写分隔都行。手动纠正一次仍先加入候选，候选项确认一次后自动替换。',
       autoCandidate: '自动替换',
       autoCandidatePlaceholder: '原词 目标词',
       dictErrorPair: '需要正好两个词：先写要改的原词，再写目标词。空格、标点或不写分隔都可以。',
@@ -308,7 +308,7 @@ window.__ModuleLoader__.load({
       dictDelete: 'Delete',
       dictResetCount: 'Reset count',
       dictEmpty: 'The dictionary is empty.',
-      dictHint: 'Entering two words (source and replacement) adds a candidate: spaces, punctuation, or no separator are fine. One manual correction adds a candidate; one confirmation makes it auto-replace.',
+      dictHint: 'Entering two words (source and replacement) saves them as auto-replace: spaces, punctuation, or no separator are fine. One manual correction still adds a candidate; one confirmation makes it auto-replace.',
       autoCandidate: 'Auto-replace',
       autoCandidatePlaceholder: 'source target',
       dictErrorPair: 'Enter exactly two words: the source, then the replacement. Spaces, punctuation, or no separator are fine.',
@@ -809,7 +809,7 @@ window.__ModuleLoader__.load({
       return words;
     }
 
-    function parseCorrectionPair(text) {
+    function parseCorrectionPair(text, entries) {
       const raw = typeof text === 'string' ? text.trim() : '';
       if (!raw) return null;
       let from = '';
@@ -839,7 +839,7 @@ window.__ModuleLoader__.load({
           from = parts[0];
           to = parts[1];
         } else if (parts.length === 1) {
-          const words = segmentWords(raw);
+          const words = segmentWordsWithDictionary(raw, entries);
           if (words.length !== 2) return null;
           from = words[0].text;
           to = words[1].text;
@@ -987,6 +987,60 @@ window.__ModuleLoader__.load({
         index = text.indexOf(source, index + 1);
       }
       return -1;
+    }
+
+    function dictionarySourceSpans(text, entries) {
+      if (!text || !Array.isArray(entries) || entries.length === 0) return [];
+      const sources = [];
+      const seen = new Set();
+      for (const entry of entries) {
+        if (!entry || typeof entry.from !== 'string') continue;
+        const source = entry.from;
+        if (!source || source === entry.to || seen.has(source)) continue;
+        seen.add(source);
+        sources.push(source);
+      }
+      if (sources.length === 0) return [];
+      const spans = [];
+      let cursor = 0;
+      while (cursor < text.length) {
+        let bestIndex = -1;
+        let bestSource = '';
+        for (const source of sources) {
+          const index = findAutoSourceIndex(text, source, cursor);
+          if (index === -1) continue;
+          if (bestIndex === -1 || index < bestIndex || (index === bestIndex && source.length > bestSource.length)) {
+            bestIndex = index;
+            bestSource = source;
+          }
+        }
+        if (bestIndex === -1) break;
+        spans.push({ start: bestIndex, end: bestIndex + bestSource.length, text: bestSource });
+        cursor = bestIndex + bestSource.length;
+      }
+      return spans;
+    }
+
+    function segmentWordsWithDictionary(text, entries) {
+      const spans = dictionarySourceSpans(text, entries);
+      if (spans.length === 0) return segmentWords(text);
+      const words = [];
+      let cursor = 0;
+      for (const span of spans) {
+        if (span.start > cursor) {
+          for (const word of segmentWords(text.slice(cursor, span.start))) {
+            words.push({ start: word.start + cursor, end: word.end + cursor, text: word.text });
+          }
+        }
+        words.push(span);
+        cursor = span.end;
+      }
+      if (cursor < text.length) {
+        for (const word of segmentWords(text.slice(cursor))) {
+          words.push({ start: word.start + cursor, end: word.end + cursor, text: word.text });
+        }
+      }
+      return words;
     }
 
     function applyAutoReplacements(text, entries) {
@@ -1163,7 +1217,7 @@ window.__ModuleLoader__.load({
       const minY = Math.max(0, bounds.top);
       const maxX = Math.min(window.innerWidth, bounds.right);
       const maxY = Math.min(window.innerHeight, bounds.bottom);
-      const segments = segmentWords(collected.text);
+      const segments = segmentWordsWithDictionary(collected.text, entries);
       for (let i = 0; i < segments.length; i++) {
         const segment = segments[i];
         const showBox = settings.showWordBoxes && shouldBoxWord(segment.text, settings, entries);
@@ -1272,13 +1326,13 @@ window.__ModuleLoader__.load({
       }
 
       function submit() {
-        const pair = parseCorrectionPair(pairValue);
+        const pair = parseCorrectionPair(pairValue, dictionary.entries);
         if (pair === null) {
           setStatus(t('dictErrorPair'));
           return;
         }
         const result = editingId === null
-          ? dictionaryStore.addEntry(pair.from, pair.to, 'candidate')
+          ? dictionaryStore.addEntry(pair.from, pair.to, 'auto')
           : dictionaryStore.updateEntry(editingId, { from: pair.from, to: pair.to });
         if (!result.ok) {
           setStatus(errorMessage(result.reason));

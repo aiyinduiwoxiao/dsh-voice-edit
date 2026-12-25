@@ -31,7 +31,8 @@ window.__ModuleLoader__.load({
     const EXCLUDED_SELECTOR = '[contenteditable=false], [data-composer-chip], [data-composer-command], [data-composer-text-ref], [data-composer-quote]';
     const INPUT_SELECTOR = '[data-composer-input]';
     const DICTIONARY_KEY = 'dsh.voice-edit.dictionary.v1';
-    const ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v1';
+    const ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v2';
+    const LEGACY_ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v1';
     const PUNCTUATION = '，。！？、；：,.!?;:…—～“”‘’（）()【】[]{}《》〈〉「」『』';
     const SPACE_CODES = new Set([32, 9, 160, 12288, 8199, 8239]);
     const DEFAULT_SETTINGS = {
@@ -162,7 +163,7 @@ window.__ModuleLoader__.load({
       tabLibrary: '词库',
       tabAchievements: '成就',
       achievementPromptTitle: '最伟大的提示词',
-      achievementPromptHint: '按当前草稿里的非空白字符数计算；历史最高会保留。',
+      achievementPromptHint: '只统计当前草稿里由语音输入插入的非空白字符（开启「处理粘贴的文字」后粘贴也算）；历史最高会保留。',
       achievementPromptMajor1: '弹幕提示',
       achievementPromptMajor2: '报菜名',
       achievementPromptMajor3: '申请世界纪录',
@@ -172,7 +173,7 @@ window.__ModuleLoader__.load({
       achievementSummary: '已解锁 {count} / {total}',
       achievementPromptUnlocked: '成就解锁：最伟大的提示词 · {label}（{count} 字）',
       achievementHeightTitle: '顶天立地',
-      achievementHeightHint: '让 DSH 输入框达到最大高度。',
+      achievementHeightHint: '让语音输入把 DSH 输入框撑到最大高度。',
       achievementHeightDone: '已达成',
       achievementHeightTodo: '未达成',
       achievementHeightUnlocked: '成就解锁：顶天立地',
@@ -258,7 +259,7 @@ window.__ModuleLoader__.load({
       tabLibrary: 'Dictionary',
       tabAchievements: 'Achievements',
       achievementPromptTitle: 'The Greatest Prompt',
-      achievementPromptHint: 'Counts non-whitespace characters in the current draft; your best is kept.',
+      achievementPromptHint: 'Counts only non-whitespace characters inserted by voice in the current draft (paste also counts when “Process pasted text” is on); your best is kept.',
       achievementPromptMajor1: 'Danmaku Prompts',
       achievementPromptMajor2: 'Reciting the Menu',
       achievementPromptMajor3: 'World-Record Bid',
@@ -268,7 +269,7 @@ window.__ModuleLoader__.load({
       achievementSummary: 'Unlocked {count} / {total}',
       achievementPromptUnlocked: 'Achievement unlocked: The Greatest Prompt · {label} ({count} characters)',
       achievementHeightTitle: 'Hit the Ceiling',
-      achievementHeightHint: 'Stretch the DSH composer to its maximum height.',
+      achievementHeightHint: 'Stretch the DSH composer to its maximum height with voice input.',
       achievementHeightDone: 'Unlocked',
       achievementHeightTodo: 'Locked',
       achievementHeightUnlocked: 'Achievement unlocked: Hit the Ceiling',
@@ -701,13 +702,26 @@ window.__ModuleLoader__.load({
       return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
-    function countPromptChars(text) {
-      if (typeof text !== 'string' || text === '') return 0;
+    function countVoiceChars(text, mask) {
+      if (typeof text !== 'string' || text === '' || !mask || mask.length !== text.length) return 0;
       let count = 0;
+      let offset = 0;
       for (const char of text) {
-        if (!ACHIEVEMENT_WHITESPACE.test(char)) count += 1;
+        if (mask[offset] === 1 && !ACHIEVEMENT_WHITESPACE.test(char)) count += 1;
+        offset += char.length;
       }
       return count;
+    }
+
+    function applyVoiceChange(before, after, previousMask, change, insertedIsVoice) {
+      const next = new Uint8Array(after.length);
+      if (previousMask && previousMask.length === before.length) {
+        next.set(previousMask.subarray(0, change.start), 0);
+        const suffix = previousMask.subarray(change.beforeEnd);
+        if (suffix.length > 0) next.set(suffix, change.afterEnd);
+      }
+      if (insertedIsVoice) next.fill(1, change.start, change.afterEnd);
+      return next;
     }
 
     function isInputAtMaxHeight(input) {
@@ -723,6 +737,9 @@ window.__ModuleLoader__.load({
     }
 
     function readAchievements() {
+      try {
+        window.localStorage.removeItem(LEGACY_ACHIEVEMENTS_KEY);
+      } catch (_error) {}
       let parsed = null;
       try {
         const raw = window.localStorage.getItem(ACHIEVEMENTS_KEY);
@@ -1533,6 +1550,9 @@ window.__ModuleLoader__.load({
       const manualEditUntilRef = React.useRef(0);
       const lastDraftRef = React.useRef(null);
       const internalDraftRef = React.useRef(null);
+      const voiceMaskRef = React.useRef(null);
+      const lastMaxHeightRef = React.useRef(null);
+      const sessionRef = React.useRef(props.sessionId);
       const candidateRef = React.useRef(null);
       const candidateTimerRef = React.useRef(0);
       const noticeTimerRef = React.useRef(0);
@@ -1790,11 +1810,6 @@ window.__ModuleLoader__.load({
           setWords([]);
           closeCandidate();
           return;
-        }
-        if (!achievementStore.value.heightReached && isInputAtMaxHeight(input)) {
-          if (achievementStore.recordHeightReached()) {
-            showNotice(tRef.current('achievementHeightUnlocked'), input.getBoundingClientRect());
-          }
         }
         if (input.hasAttribute('data-composer-composing')) {
           runsRef.current = [];
@@ -2082,11 +2097,53 @@ window.__ModuleLoader__.load({
         const state = inputStateRef.current;
         if (!state || typeof state.draft !== 'string') return;
         const draft = state.draft;
+        const card = buttonRef.current !== null ? buttonRef.current.closest('[data-composer-card]') : null;
+        const input = card !== null ? card.querySelector(INPUT_SELECTOR) : null;
+        const nowAtMaxHeight = input !== null ? isInputAtMaxHeight(input) : null;
+        if (sessionRef.current !== props.sessionId) {
+          sessionRef.current = props.sessionId;
+          lastDraftRef.current = draft;
+          voiceMaskRef.current = new Uint8Array(draft.length);
+          lastMaxHeightRef.current = nowAtMaxHeight;
+          return;
+        }
         const previous = lastDraftRef.current;
         lastDraftRef.current = draft;
-        if (previous === null || previous === undefined) return;
-        if (draft === previous) return;
+        if (previous === null || previous === undefined) {
+          voiceMaskRef.current = new Uint8Array(draft.length);
+          lastMaxHeightRef.current = nowAtMaxHeight;
+          return;
+        }
+        if (draft === previous) {
+          lastMaxHeightRef.current = nowAtMaxHeight;
+          return;
+        }
         if (candidateRef.current !== null) closeCandidate();
+        const manual = performance.now() < manualEditUntilRef.current;
+        const voiceInsert = !manual
+          && state.phase === 'plain'
+          && (!state.occurrences || state.occurrences.length === 0)
+          && card !== null
+          && card.querySelector('[data-composer-quote], [data-composer-chip], [data-composer-command], [data-composer-text-ref]') === null;
+        const wasAtMaxHeight = lastMaxHeightRef.current;
+        const change = diffDraftChange(previous, draft);
+        if (change !== null) {
+          voiceMaskRef.current = applyVoiceChange(previous, draft, voiceMaskRef.current, change, voiceInsert);
+          const reachedTier = achievementStore.recordPromptChars(countVoiceChars(draft, voiceMaskRef.current));
+          if (reachedTier !== null) {
+            const anchor = input !== null ? input.getBoundingClientRect() : (buttonRef.current !== null ? buttonRef.current.getBoundingClientRect() : null);
+            if (anchor !== null) {
+              const label = tRef.current(reachedTier.major.titleKey) + ' ' + reachedTier.levelRoman;
+              showNotice(tRef.current('achievementPromptUnlocked', { label: label, count: formatCount(reachedTier.chars) }), anchor);
+            }
+          }
+          if (voiceInsert && change.inserted !== '' && wasAtMaxHeight === false && nowAtMaxHeight === true && !achievementStore.value.heightReached) {
+            if (achievementStore.recordHeightReached() && input !== null) {
+              showNotice(tRef.current('achievementHeightUnlocked'), input.getBoundingClientRect());
+            }
+          }
+        }
+        lastMaxHeightRef.current = nowAtMaxHeight;
         if (internalDraftRef.current !== null) {
           if (internalDraftRef.current === draft) {
             internalDraftRef.current = null;
@@ -2094,14 +2151,9 @@ window.__ModuleLoader__.load({
           }
           internalDraftRef.current = null;
         }
-        if (performance.now() < manualEditUntilRef.current) return;
-        if (state.phase !== 'plain') return;
-        if (state.occurrences && state.occurrences.length > 0) return;
-        const card = buttonRef.current !== null ? buttonRef.current.closest('[data-composer-card]') : null;
-        if (card === null || card.querySelector('[data-composer-quote], [data-composer-chip], [data-composer-command], [data-composer-text-ref]') !== null) return;
+        if (!voiceInsert) return;
         const actions = inputActionsRef.current;
         if (!actions || typeof actions.insertText !== 'function') return;
-        const change = diffDraftChange(previous, draft);
         if (change === null || change.inserted === '') return;
         const processed = processInsertedText(change.inserted, settingsRef.current, dictionaryRef.current.entries);
         let replacementStart = change.start;
@@ -2134,20 +2186,7 @@ window.__ModuleLoader__.load({
         } catch (_error) {
           internalDraftRef.current = null;
         }
-      }, [inputState ? inputState.draft : null]);
-
-      React.useEffect(function () {
-        const state = inputStateRef.current;
-        const draft = state && typeof state.draft === 'string' ? state.draft : '';
-        const reachedTier = achievementStore.recordPromptChars(countPromptChars(draft));
-        if (reachedTier === null) return;
-        const card = buttonRef.current !== null ? buttonRef.current.closest('[data-composer-card]') : null;
-        const input = card !== null ? card.querySelector(INPUT_SELECTOR) : null;
-        const anchor = input !== null ? input.getBoundingClientRect() : (buttonRef.current !== null ? buttonRef.current.getBoundingClientRect() : null);
-        if (anchor === null) return;
-        const label = tRef.current(reachedTier.major.titleKey) + ' ' + reachedTier.levelRoman;
-        showNotice(tRef.current('achievementPromptUnlocked', { label: label, count: formatCount(reachedTier.chars) }), anchor);
-      }, [inputState ? inputState.draft : null]);
+      }, [inputState ? inputState.draft : null, props.sessionId]);
       function toggleSetting(key) {
         settingsStore.patch({ [key]: !settingsRef.current[key] });
       }

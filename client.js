@@ -33,8 +33,25 @@ window.__ModuleLoader__.load({
     const DICTIONARY_KEY = 'dsh.voice-edit.dictionary.v1';
     const ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v2';
     const LEGACY_ACHIEVEMENTS_KEY = 'dsh.voice-edit.achievements.v1';
+    const ACHIEVEMENT_HIDDEN_VIDEO_URL = 'https://player.bilibili.com/player.html?bvid=BV1uE411i7ez&autoplay=0';
     const PUNCTUATION = '，。！？、；：,.!?;:…—～“”‘’（）()【】[]{}《》〈〉「」『』';
     const SPACE_CODES = new Set([32, 9, 160, 12288, 8199, 8239]);
+    // DSH 实验性语音输入「开始录音」按钮的 aria-label；用于停止后自动再次听写。
+    const VOICE_INPUT_START_LABELS = new Set([
+      '开始录音',
+      'Start recording',
+      '録音を開始',
+      'Empezar a grabar',
+      "Commencer l'enregistrement",
+      'Starten Sie die Aufnahme',
+      'Начать запись',
+      'Comece a gravar',
+    ]);
+    const VOICE_INPUT_CANCEL_LABELS = new Set([
+      '取消', 'Cancel', 'キャンセル', 'Cancelar', 'Annuler', 'Abbrechen', 'Отмена',
+      '丢弃识别文字', 'Discard transcript', '文字起こしを破棄', 'Descartar transcripción',
+      'Supprimer la transcription', 'Transkript verwerfen', 'Удалить расшифровку', 'Descartar transcrição',
+    ]);
     const DEFAULT_SETTINGS = {
       showWordBoxes: true,
       clickToSelect: false,
@@ -44,6 +61,7 @@ window.__ModuleLoader__.load({
       removePunctuation: false,
       processPaste: false,
       processPasteSeen: false,
+      autoDictateAfterStop: true,
       ignoredWords: '',
       autoAddDictionary: true,
       autoSwitchMode: true,
@@ -182,6 +200,15 @@ window.__ModuleLoader__.load({
       achievementHiddenTitle: '隐藏成就',
       achievementHiddenName: '唉呀！（我的神稿！）',
       achievementHiddenUnlocked: '隐藏成就解锁：{name}',
+      achievementHiddenPairUnlocked: '隐藏成就解锁：{first}、{second}',
+      achievementTwoMinuteName: '再给我两分钟～',
+      achievementTwoMinuteLyric: 'AI（爱）是不是不开口才珍贵～',
+      achievementTwoMinuteNote: '可能还没看屏幕自顾自地说，发现后已经忘了说啥（“欲辩已忘言”）。',
+      achievementTwoMinuteCinemaPrefix: '电影联想：',
+      achievementTwoMinuteCinema: 'Cinema',
+      achievementTwoMinuteCinemaTitle: 'xQc 直播间常见弹幕：指视频等的效果或多或少（通常是最多只有一点，表反讽）有影院/大片级。',
+      achievementTwoMinuteLink: '《最长的电影》MV',
+      achievementTwoMinuteLinkTitle: '在哔哩哔哩外链播放器打开；不会自动播放，需手动点播放。',
       achievementInspired: '灵感来自 xQc 的 vibe coding 二创视频。',
       wordFilter: '匹配词过滤',
       wordFilterHint: '只给不常用词和疑似误识别的词加框。',
@@ -195,6 +222,8 @@ window.__ModuleLoader__.load({
       removePunctuation: '去除标点',
       removePunctuationHint: '去掉语音文字里的常用中英文标点。',
       processPaste: '处理粘贴的文字',
+      autoDictateAfterStop: '停止后自动继续听写',
+      autoDictateAfterStopHint: 'DSH 语音输入点「停止并识别」后自动再次开始听写，到达录音上限自动停止时也适用；沿用当前识别方式，录音中点取消或按 Esc 可退出。默认开启。',
       processPasteHint: 'Just Talk 自动上屏必须开启：把通过剪贴板粘贴的文字也当作语音输入，参与主输入框和批注小窗的自动替换与清理；普通手动粘贴同样会被处理。',
       cleanNote: '清理与词库自动替换只作用于语音输入、程序化插入等文字（含批注小窗），不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
       autoAddDictionary: '自动加入候选',
@@ -282,6 +311,15 @@ window.__ModuleLoader__.load({
       achievementHiddenTitle: 'Hidden achievement',
       achievementHiddenName: '唉呀！（我的神稿！）',
       achievementHiddenUnlocked: 'Hidden achievement unlocked: {name}',
+      achievementHiddenPairUnlocked: 'Hidden achievements unlocked: {first}, {second}',
+      achievementTwoMinuteName: '再给我两分钟～',
+      achievementTwoMinuteLyric: 'AI（爱）是不是不开口才珍贵～',
+      achievementTwoMinuteNote: 'Maybe you were talking to yourself without looking at the screen, and forgot what you said once you noticed (欲辩已忘言 — “words fail me”).',
+      achievementTwoMinuteCinemaPrefix: 'Movie association: ',
+      achievementTwoMinuteCinema: 'Cinema',
+      achievementTwoMinuteCinemaTitle: 'A common xQc chat emote for video etc. that feels cinematic, to varying degrees (usually at most a little; often ironic).',
+      achievementTwoMinuteLink: '《最长的电影》MV',
+      achievementTwoMinuteLinkTitle: 'Opens the official Bilibili external player; it will not autoplay.',
       achievementInspired: "Inspired by xQc's vibe-coding fan videos.",
       wordFilter: 'Match-word filter',
       wordFilterHint: 'Frame only uncommon words and likely misrecognitions.',
@@ -295,6 +333,8 @@ window.__ModuleLoader__.load({
       removePunctuation: 'Remove punctuation',
       removePunctuationHint: 'Remove common Chinese and English punctuation from inserted voice text.',
       processPaste: 'Process pasted text',
+      autoDictateAfterStop: 'Dictate again after stopping',
+      autoDictateAfterStopHint: 'After “Stop and transcribe” in DSH voice input, automatically start dictation again using the current recognition method; this also applies when recording stops at its limit. Cancel or press Esc while recording to exit. On by default.',
       processPasteHint: "Required for Just Talk's auto-paste: treat clipboard-pasted text as voice input for auto-replace and cleanup in the main composer and annotation box. Ordinary manual pastes are processed too.",
       cleanNote: 'Cleanup and automatic dictionary replacement apply only to inserted programmatic text such as voice input (including the annotation box), not to manually typed text. Turn on “Process pasted text” to include pastes.',
       autoAddDictionary: 'Add to candidates automatically',
@@ -390,6 +430,11 @@ window.__ModuleLoader__.load({
       '.dve-ach-badge{flex:none;padding:1px 6px;border:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.35));border-radius:999px;font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
       '.dve-ach-badge-on{border-color:transparent;background:var(--dsw-alias-state-business-tertiary,rgba(59,130,246,.12));color:var(--dsw-alias-label-primary,CanvasText)}',
       '.dve-ach-desc{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,rgba(127,127,127,.9))}',
+      '.dve-ach-quote{margin-top:4px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-primary,CanvasText)}',
+      '.dve-ach-cinema{cursor:help;border-bottom:1px dotted currentColor}',
+      '.dve-ach-link{margin-top:4px;display:inline-block;color:var(--dsw-alias-state-business-primary,#3b82f6);font-size:12px;line-height:18px;text-decoration:underline;text-underline-offset:2px}',
+      '.dve-ach-link:hover{text-decoration-thickness:2px}',
+      '.dve-ach-link:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#3b82f6);outline-offset:1px;border-radius:2px}',
       '.dve-ach-best{margin-top:6px;font-size:12px;line-height:18px}',
       '.dve-ach-progress{height:6px;margin-top:5px;border-radius:3px;background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12));overflow:hidden}',
       '.dve-ach-progress-fill{display:block;height:100%;border-radius:3px;background:var(--dsw-alias-state-business-primary,#3b82f6);transition:width .15s ease}',
@@ -412,6 +457,7 @@ window.__ModuleLoader__.load({
       '.dve-input:focus-visible,.dve-select:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#3b82f6);outline-offset:1px}',
       '.dve-button-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:2px}',
       '.dve-quick-add{margin-top:8px;padding-top:8px;border-top:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
+      '.dve-section-sep{margin-top:10px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.25))}',
       '.dve-quick-form{display:flex;align-items:center;gap:6px}',
       '.dve-quick-form .dve-label{flex:none;white-space:nowrap}',
       '.dve-quick-form .dve-input{flex:1;min-width:0}',
@@ -470,6 +516,7 @@ window.__ModuleLoader__.load({
         removePunctuation: src.removePunctuation === true,
         processPaste: src.processPaste === true,
         processPasteSeen: src.processPasteSeen === true,
+        autoDictateAfterStop: src.autoDictateAfterStop !== false,
         ignoredWords: typeof src.ignoredWords === 'string' ? src.ignoredWords : '',
         autoAddDictionary: src.autoAddDictionary !== false,
         autoSwitchMode: src.autoSwitchMode !== false,
@@ -749,6 +796,19 @@ window.__ModuleLoader__.load({
       return scrollHeight > clientHeight + 1 || clientHeight >= maxHeight - 0.5;
     }
 
+    function findVoiceInputStartButton(card) {
+      if (card === null) return null;
+      const buttons = card.querySelectorAll('button[aria-label]');
+      for (let i = 0; i < buttons.length; i += 1) {
+        const button = buttons[i];
+        const label = button.getAttribute('aria-label');
+        if (label === null || !VOICE_INPUT_START_LABELS.has(label)) continue;
+        if (button.disabled || button.getAttribute('aria-disabled') === 'true') continue;
+        return button;
+      }
+      return null;
+    }
+
     function readAchievements() {
       try {
         window.localStorage.removeItem(LEGACY_ACHIEVEMENTS_KEY);
@@ -764,7 +824,21 @@ window.__ModuleLoader__.load({
       const src = parsed || {};
       const bestNumber = Number(src.promptBest);
       const promptBest = Number.isFinite(bestNumber) && bestNumber > 0 ? Math.floor(bestNumber) : 0;
-      return { promptBest: promptBest, heightReached: src.heightReached === true, hiddenReached: src.hiddenReached === true };
+      const hiddenReached = src.hiddenReached === true;
+      const hasTwoMinuteReached = Object.prototype.hasOwnProperty.call(src, 'twoMinuteReached');
+      const twoMinuteReached = hasTwoMinuteReached ? src.twoMinuteReached === true : hiddenReached;
+      const value = {
+        promptBest: promptBest,
+        heightReached: src.heightReached === true,
+        hiddenReached: hiddenReached,
+        twoMinuteReached: twoMinuteReached,
+      };
+      if (parsed !== null && !hasTwoMinuteReached) {
+        try {
+          window.localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(value));
+        } catch (_error) {}
+      }
+      return value;
     }
 
     const achievementStore = {
@@ -799,6 +873,11 @@ window.__ModuleLoader__.load({
       recordHiddenReached() {
         if (this.value.hiddenReached) return false;
         this.commit(Object.assign({}, this.value, { hiddenReached: true }));
+        return true;
+      },
+      recordTwoMinuteCap() {
+        if (this.value.hiddenReached && this.value.twoMinuteReached) return false;
+        this.commit(Object.assign({}, this.value, { hiddenReached: true, twoMinuteReached: true }));
         return true;
       },
     };
@@ -1523,8 +1602,11 @@ window.__ModuleLoader__.load({
       const best = achievements.promptBest;
       const currentTier = promptTierIndex(best);
       const unlockedPrompt = Math.max(0, currentTier + 1);
-      const unlockedTotal = unlockedPrompt + (achievements.heightReached ? 1 : 0) + (achievements.hiddenReached ? 1 : 0);
-      const total = PROMPT_ACHIEVEMENT_TIERS.length + 2;
+      const unlockedTotal = unlockedPrompt
+        + (achievements.heightReached ? 1 : 0)
+        + (achievements.hiddenReached ? 1 : 0)
+        + (achievements.twoMinuteReached ? 1 : 0);
+      const total = PROMPT_ACHIEVEMENT_TIERS.length + 3;
       const promptCard = unlockedPrompt === 0 ? null : h('div', { className: 'dve-ach-card' },
         h('div', { className: 'dve-ach-head' },
           h('div', { className: 'dve-ach-title' }, t('achievementPromptTitle'))
@@ -1557,6 +1639,30 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dve-ach-head' },
             h('div', { className: 'dve-ach-title' }, t('achievementHiddenName')),
             h('span', { className: 'dve-ach-badge dve-ach-badge-on' }, t('achievementHeightDone'))
+          )
+        ) : null,
+        achievements.twoMinuteReached ? h('div', { className: 'dve-ach-card' },
+          h('div', { className: 'dve-ach-head' },
+            h('div', { className: 'dve-ach-title' }, t('achievementTwoMinuteName')),
+            h('span', { className: 'dve-ach-badge dve-ach-badge-on' }, t('achievementHeightDone'))
+          ),
+          h('div', { className: 'dve-ach-quote' }, t('achievementTwoMinuteLyric')),
+          h('div', { className: 'dve-ach-desc' }, t('achievementTwoMinuteNote')),
+          h('div', { className: 'dve-ach-desc' },
+            t('achievementTwoMinuteCinemaPrefix'),
+            h('span', {
+              className: 'dve-ach-cinema',
+              title: t('achievementTwoMinuteCinemaTitle'),
+            }, t('achievementTwoMinuteCinema'))
+          ),
+          h('div', null,
+            h('a', {
+              className: 'dve-ach-link',
+              href: ACHIEVEMENT_HIDDEN_VIDEO_URL,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              title: t('achievementTwoMinuteLinkTitle'),
+            }, t('achievementTwoMinuteLink'))
           )
         ) : null,
         h('div', { className: 'dve-note' }, t('achievementInspired'))
@@ -1592,9 +1698,14 @@ window.__ModuleLoader__.load({
       const sessionRef = React.useRef(props.sessionId);
       const voiceActivityPhaseRef = React.useRef(null);
       const voiceActivityStartedRef = React.useRef(0);
+      const voiceTranscribingSessionRef = React.useRef(null);
+      const voiceCancelledRef = React.useRef(false);
+      const autoDictateTimerRef = React.useRef(0);
       const candidateRef = React.useRef(null);
       const candidateTimerRef = React.useRef(0);
       const noticeTimerRef = React.useRef(0);
+      const noticeQueueRef = React.useRef([]);
+      const noticeProtectedRef = React.useRef(false);
       const [open, setOpen] = React.useState(false);
       const [panelPos, setPanelPos] = React.useState(null);
       const [words, setWords] = React.useState([]);
@@ -1665,14 +1776,76 @@ window.__ModuleLoader__.load({
         return { left: left, top: top };
       }
 
-      function showNotice(text, anchor) {
+      function displayNotice(entry) {
         if (noticeTimerRef.current !== 0) window.clearTimeout(noticeTimerRef.current);
-        const pos = placeNotice(anchor);
-        setNotice({ text: text, left: pos.left, top: pos.top });
+        noticeProtectedRef.current = entry.protected === true;
+        const pos = placeNotice(entry.anchor);
+        setNotice({ text: entry.text, left: pos.left, top: pos.top });
         noticeTimerRef.current = window.setTimeout(function () {
           noticeTimerRef.current = 0;
+          noticeProtectedRef.current = false;
+          const next = noticeQueueRef.current.shift();
+          if (next !== undefined) {
+            displayNotice(next);
+            return;
+          }
           setNotice(null);
         }, 2800);
+      }
+
+      function showNotice(text, anchor, options) {
+        const entry = {
+          text: text,
+          anchor: anchor,
+          protected: options !== undefined && options.protected === true,
+        };
+        if (noticeTimerRef.current !== 0 && (noticeProtectedRef.current || noticeQueueRef.current.length > 0)) {
+          noticeQueueRef.current.push(entry);
+          return;
+        }
+        noticeQueueRef.current = [];
+        displayNotice(entry);
+      }
+
+      function clearNotice() {
+        if (noticeTimerRef.current !== 0) {
+          window.clearTimeout(noticeTimerRef.current);
+          noticeTimerRef.current = 0;
+        }
+        noticeProtectedRef.current = false;
+        noticeQueueRef.current = [];
+        setNotice(null);
+      }
+
+      function clearAutoDictateTimer() {
+        if (autoDictateTimerRef.current !== 0) {
+          window.clearTimeout(autoDictateTimerRef.current);
+          autoDictateTimerRef.current = 0;
+        }
+      }
+
+      function scheduleAutoDictate() {
+        clearAutoDictateTimer();
+        if (settingsRef.current.autoDictateAfterStop !== true) return;
+        const sessionId = sessionRef.current;
+        autoDictateTimerRef.current = window.setTimeout(function () {
+          autoDictateTimerRef.current = 0;
+          if (settingsRef.current.autoDictateAfterStop !== true) return;
+          if (sessionRef.current !== sessionId) return;
+          if (document.hidden) return;
+          if (typeof document.hasFocus === 'function' && document.hasFocus() === false) return;
+          const button = buttonRef.current;
+          const card = button !== null ? button.closest('[data-composer-card]') : null;
+          if (card === null) return;
+          const input = card.querySelector(INPUT_SELECTOR);
+          if (input === null || input.hasAttribute('data-composer-composing')) return;
+          if (card.querySelector('[data-voice-activity]') !== null) return;
+          const startButton = findVoiceInputStartButton(card);
+          if (startButton === null) return;
+          try {
+            startButton.click();
+          } catch (_error) {}
+        }, 0);
       }
 
       function captureCandidateSpan(attempt) {
@@ -1733,11 +1906,7 @@ window.__ModuleLoader__.load({
 
       function openCandidate(word) {
         clearCandidateTimer();
-        if (noticeTimerRef.current !== 0) {
-          window.clearTimeout(noticeTimerRef.current);
-          noticeTimerRef.current = 0;
-          setNotice(null);
-        }
+        clearNotice();
         const anchor = word.rects.length > 0 ? Object.assign({}, word.rects[0]) : { left: 0, top: 0, right: 0, bottom: 0 };
         const state = inputStateRef.current;
         const offsetValid = Boolean(state)
@@ -1855,16 +2024,36 @@ window.__ModuleLoader__.load({
         const voiceActivity = card.querySelector('[data-voice-activity]');
         const voiceActivityPhase = voiceActivity !== null ? voiceActivity.getAttribute('data-voice-activity') : null;
         if (voiceActivityPhase !== voiceActivityPhaseRef.current) {
+          const previousPhase = voiceActivityPhaseRef.current;
           if (voiceActivityPhase === 'recording') {
             voiceActivityStartedRef.current = performance.now();
-          } else if (voiceActivityPhaseRef.current === 'recording') {
+            voiceCancelledRef.current = false;
+            voiceTranscribingSessionRef.current = null;
+            clearAutoDictateTimer();
+          } else if (previousPhase === 'recording') {
             const startedAt = voiceActivityStartedRef.current;
             voiceActivityStartedRef.current = 0;
-            if (voiceActivityPhase === 'transcribing' && startedAt > 0 && performance.now() - startedAt >= 119000) {
-              if (achievementStore.recordHiddenReached()) {
-                showNotice(tRef.current('achievementHiddenUnlocked', { name: tRef.current('achievementHiddenName') }), input.getBoundingClientRect());
+            if (voiceActivityPhase === 'transcribing') {
+              voiceTranscribingSessionRef.current = sessionRef.current;
+              if (startedAt > 0 && performance.now() - startedAt >= 119000) {
+                if (achievementStore.recordTwoMinuteCap()) {
+                  showNotice(tRef.current('achievementHiddenPairUnlocked', {
+                    first: tRef.current('achievementHiddenName'),
+                    second: tRef.current('achievementTwoMinuteName'),
+                  }), input.getBoundingClientRect(), { protected: true });
+                }
               }
             }
+          }
+          if (previousPhase === 'transcribing' && voiceActivityPhase !== 'transcribing') {
+            const transcribingSession = voiceTranscribingSessionRef.current;
+            const completed = voiceActivityPhase === null
+              && voiceCancelledRef.current === false
+              && transcribingSession !== null
+              && transcribingSession === sessionRef.current;
+            voiceCancelledRef.current = false;
+            voiceTranscribingSessionRef.current = null;
+            if (completed) scheduleAutoDictate();
           }
           voiceActivityPhaseRef.current = voiceActivityPhase;
         }
@@ -1988,6 +2177,14 @@ window.__ModuleLoader__.load({
           if (typeof key === 'string' && key.length === 1) markManual(event);
         }
         function onClick(event) {
+          const clicked = event.target;
+          if (clicked instanceof Element) {
+            const voiceButton = clicked.closest('[data-voice-activity] button');
+            const label = voiceButton !== null ? voiceButton.getAttribute('aria-label') : null;
+            if (label !== null && VOICE_INPUT_CANCEL_LABELS.has(label)) {
+              voiceCancelledRef.current = true;
+            }
+          }
           const start = pointerStart;
           pointerStart = null;
           if (event.detail > 1) return;
@@ -2008,6 +2205,18 @@ window.__ModuleLoader__.load({
             schedule();
           }
         }
+        function onVoiceEscape(event) {
+          if (event.key !== 'Escape') return;
+          if (card.querySelector('[data-voice-activity]') === null) return;
+          voiceCancelledRef.current = true;
+        }
+        function cancelAutoDictateOnLeave() {
+          clearAutoDictateTimer();
+          if (card.querySelector('[data-voice-activity]') !== null) voiceCancelledRef.current = true;
+        }
+        function onVoiceVisibilityChange() {
+          if (document.hidden) cancelAutoDictateOnLeave();
+        }
         card.addEventListener('pointerdown', onPointerDown);
         card.addEventListener('pointercancel', onPointerCancel);
         card.addEventListener('click', onClick);
@@ -2019,6 +2228,9 @@ window.__ModuleLoader__.load({
         card.addEventListener('compositionstart', markManual, true);
         card.addEventListener('compositionend', markManual, true);
         document.addEventListener('selectionchange', onSelectionChange);
+        document.addEventListener('keydown', onVoiceEscape, true);
+        window.addEventListener('blur', cancelAutoDictateOnLeave);
+        document.addEventListener('visibilitychange', onVoiceVisibilityChange);
         if (typeof updateRef.current === 'function') updateRef.current();
         schedule();
         return function () {
@@ -2037,6 +2249,9 @@ window.__ModuleLoader__.load({
           card.removeEventListener('compositionstart', markManual, true);
           card.removeEventListener('compositionend', markManual, true);
           document.removeEventListener('selectionchange', onSelectionChange);
+          document.removeEventListener('keydown', onVoiceEscape, true);
+          window.removeEventListener('blur', cancelAutoDictateOnLeave);
+          document.removeEventListener('visibilitychange', onVoiceVisibilityChange);
           if (frameRef.current !== 0) {
             window.cancelAnimationFrame(frameRef.current);
             frameRef.current = 0;
@@ -2045,6 +2260,9 @@ window.__ModuleLoader__.load({
             window.clearTimeout(noticeTimerRef.current);
             noticeTimerRef.current = 0;
           }
+          noticeProtectedRef.current = false;
+          noticeQueueRef.current = [];
+          clearAutoDictateTimer();
           clearCandidateTimer();
         };
       }, [schedule]);
@@ -2162,6 +2380,9 @@ window.__ModuleLoader__.load({
           lastDraftRef.current = draft;
           voiceMaskRef.current = new Uint8Array(draft.length);
           lastMaxHeightRef.current = nowAtMaxHeight;
+          voiceCancelledRef.current = false;
+          voiceTranscribingSessionRef.current = null;
+          clearAutoDictateTimer();
           return;
         }
         const previous = lastDraftRef.current;
@@ -2396,7 +2617,15 @@ window.__ModuleLoader__.load({
               hint: t('removePunctuationHint'),
               onToggle: function () { toggleSetting('removePunctuation'); },
             }),
-            h('div', { className: 'dve-note' }, t('cleanNote'))
+            h('div', { className: 'dve-note' }, t('cleanNote')),
+            h('div', { className: 'dve-section-sep' },
+              h(SettingRow, {
+                checked: settings.autoDictateAfterStop,
+                title: t('autoDictateAfterStop'),
+                hint: t('autoDictateAfterStopHint'),
+                onToggle: function () { toggleSetting('autoDictateAfterStop'); },
+              })
+            )
           ) : null,
           tab === 'achievements' ? h(AchievementsPanel, {
             t: t,

@@ -22,7 +22,7 @@ import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
-function loadPlugin(settings, dictionary) {
+function loadPlugin(settings, dictionary, achievements) {
   const storage = new Map();
   const localStorage = {
     getItem(key) { return storage.has(key) ? storage.get(key) : null; },
@@ -31,6 +31,7 @@ function loadPlugin(settings, dictionary) {
   };
   localStorage.setItem('dsh.voice-edit.settings.v1', JSON.stringify(settings || {}));
   localStorage.setItem('dsh.voice-edit.dictionary.v1', JSON.stringify(dictionary || { entries: [], pending: {} }));
+  if (achievements !== undefined) localStorage.setItem('dsh.voice-edit.achievements.v2', JSON.stringify(achievements));
   let definition = null;
   const windowStub = {
     localStorage,
@@ -55,19 +56,22 @@ function loadPlugin(settings, dictionary) {
     throw new Error('unexpected module: ' + name);
   });
   const cleanups = [];
+  let locales = null;
   const ctx = {
     effect(fn) {
       const cleanup = fn();
       if (typeof cleanup === 'function') cleanups.push(cleanup);
       return cleanup;
     },
-    locale: { register() { return () => {}; } },
+    locale: { register(_ns, data) { locales = data; return () => {}; } },
     slots: { inject() {}, register() {} },
   };
   plugin.apply(ctx);
   return {
     api: windowStub.__dshVoiceEdit,
     getApi() { return windowStub.__dshVoiceEdit; },
+    getLocales() { return locales; },
+    readStorage(key) { return localStorage.getItem(key); },
     cleanup() { for (const fn of cleanups) fn(); },
   };
 }
@@ -109,5 +113,55 @@ test('批注接口的粘贴通道受处理粘贴开关控制，并按设置去�
     assert.deepEqual(enabled.api.processInsertion('ab', 1, 1, '子明 。', 'paste'), { draft: 'a子民。b', caret: 4 });
   } finally {
     enabled.cleanup();
+  }
+});
+
+test('旧的隐藏成就记录会迁移成同时解锁再给我两分钟', () => {
+  const fixture = loadPlugin({}, { entries: [], pending: {} }, {
+    promptBest: 100,
+    heightReached: true,
+    hiddenReached: true,
+  });
+  try {
+    assert.deepEqual(JSON.parse(fixture.readStorage('dsh.voice-edit.achievements.v2')), {
+      promptBest: 100,
+      heightReached: true,
+      hiddenReached: true,
+      twoMinuteReached: true,
+    });
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('已有记录里的两分钟成就状态不会被迁移覆盖', () => {
+  const fixture = loadPlugin({}, { entries: [], pending: {} }, {
+    promptBest: 0,
+    heightReached: false,
+    hiddenReached: true,
+    twoMinuteReached: false,
+  });
+  try {
+    assert.deepEqual(JSON.parse(fixture.readStorage('dsh.voice-edit.achievements.v2')), {
+      promptBest: 0,
+      heightReached: false,
+      hiddenReached: true,
+      twoMinuteReached: false,
+    });
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test('两个隐藏成就使用独立名称，并在同一条解锁提示里列出', () => {
+  const fixture = loadPlugin({}, { entries: [], pending: {} });
+  try {
+    const locales = fixture.getLocales();
+    assert.equal(locales.zh.achievementHiddenName, '唉呀！（我的神稿！）');
+    assert.equal(locales.zh.achievementTwoMinuteName, '再给我两分钟～');
+    assert.equal(locales.zh.achievementHiddenPairUnlocked, '隐藏成就解锁：{first}、{second}');
+    assert.equal(locales.en.achievementHiddenPairUnlocked, 'Hidden achievements unlocked: {first}, {second}');
+  } finally {
+    fixture.cleanup();
   }
 });

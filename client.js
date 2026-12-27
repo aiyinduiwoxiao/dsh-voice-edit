@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
     const ACHIEVEMENT_HIDDEN_VIDEO_URL = 'https://player.bilibili.com/player.html?bvid=BV1uE411i7ez&autoplay=0';
     const PUNCTUATION = '，。！？、；：,.!?;:…—～“”‘’（）()【】[]{}《》〈〉「」『』';
     const SPACE_CODES = new Set([32, 9, 160, 12288, 8199, 8239]);
-    // DSH 实验性语音输入「开始录音」按钮的 aria-label；用于停止后自动再次听写。
+    // DSH 实验性语音输入「开始录音」按钮的 aria-label；用于停止回复后自动开始听写。
     const VOICE_INPUT_START_LABELS = new Set([
       '开始录音',
       'Start recording',
@@ -47,10 +47,16 @@ window.__ModuleLoader__.load({
       'Начать запись',
       'Comece a gravar',
     ]);
-    const VOICE_INPUT_CANCEL_LABELS = new Set([
-      '取消', 'Cancel', 'キャンセル', 'Cancelar', 'Annuler', 'Abbrechen', 'Отмена',
-      '丢弃识别文字', 'Discard transcript', '文字起こしを破棄', 'Descartar transcripción',
-      'Supprimer la transcription', 'Transkript verwerfen', 'Удалить расшифровку', 'Descartar transcrição',
+    // DSH 对话输入区「停止生成」按钮的 aria-label；用于判断是否刚按下了 AI 回复的停止按钮。
+    const REPLY_STOP_GENERATING_LABELS = new Set([
+      '停止生成',
+      'Stop generating',
+      '生成を停止',
+      'Detener generación',
+      'Arrêter la génération',
+      'Generierung stoppen',
+      'Остановить генерацию',
+      'Parar geração',
     ]);
     const DEFAULT_SETTINGS = {
       showWordBoxes: true,
@@ -222,8 +228,8 @@ window.__ModuleLoader__.load({
       removePunctuation: '去除标点',
       removePunctuationHint: '去掉语音文字里的常用中英文标点。',
       processPaste: '处理粘贴的文字',
-      autoDictateAfterStop: '停止后自动继续听写',
-      autoDictateAfterStopHint: 'DSH 语音输入点「停止并识别」后自动再次开始听写，到达录音上限自动停止时也适用；沿用当前识别方式，录音中点取消或按 Esc 可退出。默认开启。',
+      autoDictateAfterStop: '停止回复后开始听写',
+      autoDictateAfterStopHint: 'AI 正在回复时点击「停止生成」，自动开始一次 DSH 语音听写（沿用当前识别方式，例如「听写 · 云端识别」）。语音输入自己的「停止并识别」不会自动续听；AI 没有在回复时手动听写后停止，也不会自动续听。录音时点取消或按 Esc 可退出。默认开启。',
       processPasteHint: 'Just Talk 自动上屏必须开启：把通过剪贴板粘贴的文字也当作语音输入，参与主输入框和批注小窗的自动替换与清理；普通手动粘贴同样会被处理。',
       cleanNote: '清理与词库自动替换只作用于语音输入、程序化插入等文字（含批注小窗），不改手动键入的内容。开启「处理粘贴的文字」后，粘贴也会参与。',
       autoAddDictionary: '自动加入候选',
@@ -333,8 +339,8 @@ window.__ModuleLoader__.load({
       removePunctuation: 'Remove punctuation',
       removePunctuationHint: 'Remove common Chinese and English punctuation from inserted voice text.',
       processPaste: 'Process pasted text',
-      autoDictateAfterStop: 'Dictate again after stopping',
-      autoDictateAfterStopHint: 'After “Stop and transcribe” in DSH voice input, automatically start dictation again using the current recognition method; this also applies when recording stops at its limit. Cancel or press Esc while recording to exit. On by default.',
+      autoDictateAfterStop: 'Dictate after stopping a reply',
+      autoDictateAfterStopHint: 'While AI is replying, clicking “Stop generating” starts one DSH voice-input dictation using the current recognition method (for example, dictation with cloud recognition). DSH voice input’s own “Stop and transcribe” no longer restarts dictation, and a manual dictation stopped while AI is idle does not restart either. Cancel or press Esc while recording to exit. On by default.',
       processPasteHint: "Required for Just Talk's auto-paste: treat clipboard-pasted text as voice input for auto-replace and cleanup in the main composer and annotation box. Ordinary manual pastes are processed too.",
       cleanNote: 'Cleanup and automatic dictionary replacement apply only to inserted programmatic text such as voice input (including the annotation box), not to manually typed text. Turn on “Process pasted text” to include pastes.',
       autoAddDictionary: 'Add to candidates automatically',
@@ -1698,8 +1704,6 @@ window.__ModuleLoader__.load({
       const sessionRef = React.useRef(props.sessionId);
       const voiceActivityPhaseRef = React.useRef(null);
       const voiceActivityStartedRef = React.useRef(0);
-      const voiceTranscribingSessionRef = React.useRef(null);
-      const voiceCancelledRef = React.useRef(false);
       const autoDictateTimerRef = React.useRef(0);
       const candidateRef = React.useRef(null);
       const candidateTimerRef = React.useRef(0);
@@ -1824,7 +1828,9 @@ window.__ModuleLoader__.load({
         }
       }
 
-      function scheduleAutoDictate() {
+      // AI 回复中按下「停止生成」后，只开启一次听写。
+      // DSH 语音输入自己的「停止并识别」不再自动续听。
+      function scheduleAutoDictateAfterReplyStop() {
         clearAutoDictateTimer();
         if (settingsRef.current.autoDictateAfterStop !== true) return;
         const sessionId = sessionRef.current;
@@ -2027,33 +2033,19 @@ window.__ModuleLoader__.load({
           const previousPhase = voiceActivityPhaseRef.current;
           if (voiceActivityPhase === 'recording') {
             voiceActivityStartedRef.current = performance.now();
-            voiceCancelledRef.current = false;
-            voiceTranscribingSessionRef.current = null;
             clearAutoDictateTimer();
           } else if (previousPhase === 'recording') {
             const startedAt = voiceActivityStartedRef.current;
             voiceActivityStartedRef.current = 0;
-            if (voiceActivityPhase === 'transcribing') {
-              voiceTranscribingSessionRef.current = sessionRef.current;
-              if (startedAt > 0 && performance.now() - startedAt >= 119000) {
-                if (achievementStore.recordTwoMinuteCap()) {
-                  showNotice(tRef.current('achievementHiddenPairUnlocked', {
-                    first: tRef.current('achievementHiddenName'),
-                    second: tRef.current('achievementTwoMinuteName'),
-                  }), input.getBoundingClientRect(), { protected: true });
-                }
+            if (voiceActivityPhase === 'transcribing'
+              && startedAt > 0 && performance.now() - startedAt >= 119000) {
+              if (achievementStore.recordTwoMinuteCap()) {
+                showNotice(tRef.current('achievementHiddenPairUnlocked', {
+                  first: tRef.current('achievementHiddenName'),
+                  second: tRef.current('achievementTwoMinuteName'),
+                }), input.getBoundingClientRect(), { protected: true });
               }
             }
-          }
-          if (previousPhase === 'transcribing' && voiceActivityPhase !== 'transcribing') {
-            const transcribingSession = voiceTranscribingSessionRef.current;
-            const completed = voiceActivityPhase === null
-              && voiceCancelledRef.current === false
-              && transcribingSession !== null
-              && transcribingSession === sessionRef.current;
-            voiceCancelledRef.current = false;
-            voiceTranscribingSessionRef.current = null;
-            if (completed) scheduleAutoDictate();
           }
           voiceActivityPhaseRef.current = voiceActivityPhase;
         }
@@ -2179,10 +2171,10 @@ window.__ModuleLoader__.load({
         function onClick(event) {
           const clicked = event.target;
           if (clicked instanceof Element) {
-            const voiceButton = clicked.closest('[data-voice-activity] button');
-            const label = voiceButton !== null ? voiceButton.getAttribute('aria-label') : null;
-            if (label !== null && VOICE_INPUT_CANCEL_LABELS.has(label)) {
-              voiceCancelledRef.current = true;
+            const stopButton = clicked.closest('button[aria-label]');
+            const label = stopButton !== null ? stopButton.getAttribute('aria-label') : null;
+            if (label !== null && REPLY_STOP_GENERATING_LABELS.has(label)) {
+              scheduleAutoDictateAfterReplyStop();
             }
           }
           const start = pointerStart;
@@ -2205,14 +2197,8 @@ window.__ModuleLoader__.load({
             schedule();
           }
         }
-        function onVoiceEscape(event) {
-          if (event.key !== 'Escape') return;
-          if (card.querySelector('[data-voice-activity]') === null) return;
-          voiceCancelledRef.current = true;
-        }
         function cancelAutoDictateOnLeave() {
           clearAutoDictateTimer();
-          if (card.querySelector('[data-voice-activity]') !== null) voiceCancelledRef.current = true;
         }
         function onVoiceVisibilityChange() {
           if (document.hidden) cancelAutoDictateOnLeave();
@@ -2228,7 +2214,6 @@ window.__ModuleLoader__.load({
         card.addEventListener('compositionstart', markManual, true);
         card.addEventListener('compositionend', markManual, true);
         document.addEventListener('selectionchange', onSelectionChange);
-        document.addEventListener('keydown', onVoiceEscape, true);
         window.addEventListener('blur', cancelAutoDictateOnLeave);
         document.addEventListener('visibilitychange', onVoiceVisibilityChange);
         if (typeof updateRef.current === 'function') updateRef.current();
@@ -2249,7 +2234,6 @@ window.__ModuleLoader__.load({
           card.removeEventListener('compositionstart', markManual, true);
           card.removeEventListener('compositionend', markManual, true);
           document.removeEventListener('selectionchange', onSelectionChange);
-          document.removeEventListener('keydown', onVoiceEscape, true);
           window.removeEventListener('blur', cancelAutoDictateOnLeave);
           document.removeEventListener('visibilitychange', onVoiceVisibilityChange);
           if (frameRef.current !== 0) {
@@ -2380,8 +2364,6 @@ window.__ModuleLoader__.load({
           lastDraftRef.current = draft;
           voiceMaskRef.current = new Uint8Array(draft.length);
           lastMaxHeightRef.current = nowAtMaxHeight;
-          voiceCancelledRef.current = false;
-          voiceTranscribingSessionRef.current = null;
           clearAutoDictateTimer();
           return;
         }
